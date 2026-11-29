@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 /** @var string $email */
 $alertClass = ['error' => 'danger', 'success' => 'success', 'info' => 'info'];
-// La app Android agrega "ADARA-App" al user agent: ahí la descarga ni se imprime.
-$enApp = str_contains((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 'ADARA-App');
+// User agent "ADARA-App" o la cookie que marca la TWA instalada (apk_descarga.js).
+$enApp = en_app_android();
 ?>
 <!DOCTYPE html>
 <html lang="es" style="<?= e(EmpresaConfig::estilo()) ?>">
@@ -58,8 +58,6 @@ $enApp = str_contains((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 'ADARA-App')
 <script src="<?= e(BOOTSTRAP_JS['src']) ?>" integrity="<?= e(BOOTSTRAP_JS['integrity']) ?>"
         crossorigin="anonymous"></script>
 <script src="<?= e(asset_v('js/ver_clave.js')) ?>"></script>
-<?php if (!$enApp): ?>
 <script src="<?= e(asset_v('js/apk_descarga.js')) ?>"></script>
-<?php endif; ?>
 </body>
 </html>

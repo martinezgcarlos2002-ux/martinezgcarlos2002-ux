@@ -138,7 +138,7 @@ layout_start('Productores y Proveedores', 'productores');
 </div>
 
 <?php if (!empty($filtroDeuda)): ?>
-<?php require ADARA_ROOT . '/pages/partials/deudas_filtro.php'; ?>
+<?php $deudasPagoUnificado = $puedeCrear; require ADARA_ROOT . '/pages/partials/deudas_filtro.php'; ?>
 <?php else: ?>
 <p class="text-muted small mb-2"><i class="bi bi-hand-index"></i> Toca un productor para abrir toda su información</p>
 
@@ -189,6 +189,12 @@ layout_start('Productores y Proveedores', 'productores');
           <td>
             <div class="d-flex gap-1">
               <a class="btn btn-sm btn-outline-success" href="<?= e(url('productor_control', ['id' => $pid])) ?>"><i class="bi bi-eye"></i> Ver</a>
+              <?php if ($puedeCrear && $saldo > 0): ?>
+              <button type="button" class="btn btn-sm btn-success text-nowrap" data-bs-toggle="modal" data-bs-target="#modalPagoUnificado"
+                      data-productor-id="<?= $pid ?>" data-nombre="<?= e($p['nombre']) ?>" title="Un solo pago repartido desde la semana más antigua">
+                <i class="bi bi-cash-stack"></i> Pagar
+              </button>
+              <?php endif; ?>
               <?php if ($puedeEditar): ?>
               <button type="button" class="btn btn-sm btn-outline-warning"
                       data-bs-toggle="modal" data-bs-target="#modalProductor"
@@ -314,6 +320,10 @@ layout_start('Productores y Proveedores', 'productores');
     </div>
   </div>
 </div>
+<?php endif; ?>
+
+<?php if ($puedeCrear): ?>
+<?php require ADARA_ROOT . '/pages/partials/pago_unificado_modal.php'; ?>
 <?php endif; ?>
 
 <?php if ($puedeArchivar): ?>

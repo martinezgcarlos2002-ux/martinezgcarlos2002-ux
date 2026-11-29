@@ -64,6 +64,7 @@ function layout_start(string $title, string $active = ''): void
     $clasesBody = ($user ? 'app' : 'auth')
         . (is_int($_SESSION['impersonado_por'] ?? null) ? ' modo-soporte' : '')
         . ($movil ? ' vista-movil' : '');
+    $forzarWeb = forzar_web();
     ?>
 <!DOCTYPE html>
 <html lang="es" style="<?= e(EmpresaConfig::estilo()) ?>">
@@ -83,12 +84,13 @@ function layout_start(string $title, string $active = ''): void
 <link rel="stylesheet" href="<?= e(BOOTSTRAP_ICONS_CSS['href']) ?>" integrity="<?= e(BOOTSTRAP_ICONS_CSS['integrity']) ?>" crossorigin="anonymous">
 <link rel="stylesheet" href="<?= e(asset_v('css/adara.css')) ?>">
 <script src="<?= e(asset_v('js/contacto.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
+<script src="<?= e(asset_v('js/numeros.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
 <?php if ($user): ?>
 <script src="<?= e(asset_v('js/offlineSync.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
 <script src="<?= e(asset_v('js/offlineIndexedDb.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
 <?php endif; ?>
 </head>
-<body class="<?= e($clasesBody) ?>">
+<body class="<?= e($clasesBody) ?>"<?= !empty($forzarWeb) ? ' data-forzar-web="1"' : '' ?>>
 <?php if (is_int($_SESSION['impersonado_por'] ?? null)): ?>
 <div class="soporte-banner" role="alert">
   <span><i class="bi bi-exclamation-octagon-fill"></i> MODO SOPORTE TÉCNICO ACTIVO. Estás viendo los datos del cliente.</span>
@@ -446,6 +448,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script src="<?= e(BOOTSTRAP_JS['src']) ?>" integrity="<?= e(BOOTSTRAP_JS['integrity']) ?>" crossorigin="anonymous"></script>
 <script src="<?= e(asset_v('js/ver_clave.js')) ?>"></script>
 <script src="<?= e(asset_v('js/descargas_app.js')) ?>"></script>
+<script src="<?= e(asset_v('js/apk_descarga.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
 <?php if ($user && Database::multiempresa() && is_int($_SESSION['tenant_id'] ?? null)): ?>
 <script src="<?= e(asset_v('js/avisos_cliente.js')) ?>"></script>
 <?php endif; ?>

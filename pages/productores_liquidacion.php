@@ -38,6 +38,7 @@ $volver = count($documentos) === 1
 <link rel="stylesheet" href="<?= e(BOOTSTRAP_CSS['href']) ?>" integrity="<?= e(BOOTSTRAP_CSS['integrity']) ?>" crossorigin="anonymous">
 <link rel="stylesheet" href="<?= e(BOOTSTRAP_ICONS_CSS['href']) ?>" integrity="<?= e(BOOTSTRAP_ICONS_CSS['integrity']) ?>" crossorigin="anonymous">
 <link rel="stylesheet" href="<?= e(asset_v('css/reportes.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_v('css/compartir.css')) ?>">
 </head>
 <body class="reporte">
 
@@ -45,6 +46,14 @@ $volver = count($documentos) === 1
   <a class="btn-adara-volver js-btn-volver" href="<?= e($volver) ?>"><i class="bi bi-arrow-left"></i> Volver</a>
   <button type="button" class="btn-adara-print" id="btnImprimir"><i class="bi bi-printer-fill"></i> Imprimir<?= count($documentos) > 1 ? ' todas' : ' / Guardar PDF' ?></button>
 </div>
+<?php if (count($documentos) === 1): $prodWa = $documentos[0]['productor']; ?>
+<?= Compartir::barra(
+    Compartir::liquidacion($documentos[0], $desde, $hasta, $tasa),
+    Compartir::telefono((string) ($prodWa['telefono'] ?? '')),
+    (string) $prodWa['nombre'],
+    'Liquidación ' . $prodWa['nombre']
+) ?>
+<?php endif; ?>
 
 <div id="docsLiquidacion">
 <?php foreach ($documentos as $doc): ?>

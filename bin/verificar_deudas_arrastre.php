@@ -8,6 +8,11 @@ declare(strict_types=1);
  * Uso (XAMPP, base ya importada):
  *   C:\xampp\php\php.exe bin\verificar_deudas_arrastre.php adara
  */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 $base = $argv[1] ?? 'adara';
 if (!preg_match('/^[a-z0-9_]{1,64}$/', $base)) {
     fwrite(STDERR, "Nombre de base inválido.\n");

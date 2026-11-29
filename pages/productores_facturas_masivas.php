@@ -50,6 +50,7 @@ layout_start('Facturas masivas — Productores', 'productores');
   <?= count($productores) ?> productores con entregas entre <?= e((new DateTimeImmutable($desde))->format('d/m/Y')) ?> y <?= e((new DateTimeImmutable($hasta))->format('d/m/Y')) ?>:
   <strong><?= e(num($totLitros, 1)) ?> L</strong> por <strong>$<?= e(num($totMonto)) ?></strong>.
   <span class="d-block mt-1"><strong>Imprimir / Guardar PDF</strong> abre el HTML plano y el diálogo de impresión. <strong>Descargar Imágenes</strong> genera un ZIP en cola (una liquidación a la vez) para no congelar el navegador.</span>
+  <span class="d-block mt-1">Para enviar a un productor sin descargar archivos, pulsa <i class="bi bi-whatsapp text-success" aria-hidden="true"></i>: abre su liquidación con el resumen listo para WhatsApp.</span>
 </p>
 
 <?php if ($productores === []): ?>
@@ -71,7 +72,8 @@ layout_start('Facturas masivas — Productores', 'productores');
         <?= e($p['nombre']) ?>
         <span class="d-block text-muted"><?= e(num($p['litros'], 1)) ?> L · $<?= e(num($p['monto_usd'])) ?><?= $grupoP !== '' ? ' · ' . e($grupoP) : '' ?></span>
       </label>
-      <a class="btn btn-sm btn-link text-decoration-none p-0" href="<?= e(url('productores_liquidacion', ['id' => $pid, 'desde' => $desde, 'hasta' => $hasta])) ?>" aria-label="Liquidación de <?= e($p['nombre']) ?>"><i class="bi bi-file-earmark-pdf"></i></a>
+      <a class="btn btn-sm btn-link text-decoration-none p-0" href="<?= e(url('productores_liquidacion', ['id' => $pid, 'desde' => $desde, 'hasta' => $hasta])) ?>" aria-label="Liquidación de <?= e($p['nombre']) ?>" title="Ver liquidación"><i class="bi bi-file-earmark-pdf"></i></a>
+      <a class="btn btn-sm btn-link text-success text-decoration-none p-0" href="<?= e(url('productores_liquidacion', ['id' => $pid, 'desde' => $desde, 'hasta' => $hasta]) . '#compartir') ?>" aria-label="Enviar la liquidación de <?= e($p['nombre']) ?> por WhatsApp" title="Enviar por WhatsApp (texto, sin archivos)"><i class="bi bi-whatsapp"></i></a>
       <a class="btn btn-sm btn-link text-decoration-none p-0" href="<?= e(url('productor_control', ['id' => $pid, 'tab' => 'historial', 'desde' => $desde, 'hasta' => $hasta])) ?>" aria-label="Ver cuenta de <?= e($p['nombre']) ?>"><i class="bi bi-eye"></i></a>
       <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none p-0 fw-bold" data-excluir aria-label="Excluir <?= e($p['nombre']) ?>">×</button>
     </div>

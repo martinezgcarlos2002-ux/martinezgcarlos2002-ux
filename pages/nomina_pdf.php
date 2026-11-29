@@ -21,13 +21,12 @@ $celda = static function (mixed $v, string $formato): string {
     };
 };
 $derecha = ['usd', 'usd4', 'bs', 'dias'];
-$anchoBase = ['fecha' => 4.6, 'texto' => 5.2, 'usd' => 4.3, 'usd4' => 4.6, 'bs' => 6.4, 'dias' => 3.6];
-$anchoCampo = ['nombres' => 8.4, 'apellidos' => 8.4, 'cargo' => 6.6];
-$anchos = ['n' => 2.2];
-foreach ($columnas as $campo => [, $formato]) {
-    $anchos[$campo] = $anchoCampo[$campo] ?? $anchoBase[$formato];
-}
-$escala = 100 / array_sum($anchos);
+// Fechas, cédulas y montos van en una sola línea; nombres y cargo solo se parten entre palabras.
+$clase = static fn (string $campo, string $formato): string => match (true) {
+    in_array($formato, $derecha, true) => 'text-end c-num',
+    $formato === 'fecha', $campo === 'cedula' => 'c-fija',
+    default => 'c-texto',
+};
 $periodo = date('d/m/Y', strtotime($datos['inicio'])) . ' al ' . date('d/m/Y', strtotime($datos['fin']));
 $estado = Nomina::ESTADOS[$datos['estado']] ?? $datos['estado'];
 ?>
@@ -59,9 +58,6 @@ $estado = Nomina::ESTADOS[$datos['estado']] ?? $datos['estado'];
     <div class="small text-end">Tasa BCV: <?= $datos['tasa'] !== null ? e(num($datos['tasa'])) : '—' ?><br>Estado: <?= e($estado) ?></div>
   </header>
   <table class="nomina">
-    <colgroup>
-      <?php foreach ($anchos as $w): ?><col width="<?= number_format($w * $escala, 3, '.', '') ?>%"><?php endforeach; ?>
-    </colgroup>
     <thead>
       <tr>
         <th>N</th>
@@ -71,9 +67,9 @@ $estado = Nomina::ESTADOS[$datos['estado']] ?? $datos['estado'];
     <tbody>
     <?php foreach ($datos['filas'] as $i => $f): ?>
       <tr>
-        <td class="text-center"><?= $i + 1 ?></td>
+        <td class="text-center c-fija"><?= $i + 1 ?></td>
         <?php foreach ($columnas as $campo => [, $formato]): ?>
-          <td<?= in_array($formato, $derecha, true) ? ' class="text-end"' : '' ?>><?= e($celda($f[$campo] ?? '', $formato)) ?></td>
+          <td class="<?= $clase($campo, $formato) ?>"><?= e($celda($f[$campo] ?? '', $formato)) ?></td>
         <?php endforeach; ?>
       </tr>
     <?php endforeach; ?>
@@ -85,7 +81,7 @@ $estado = Nomina::ESTADOS[$datos['estado']] ?? $datos['estado'];
       <tr>
         <th colspan="6" class="text-end">TOTALES</th>
         <?php foreach (array_slice($columnas, 5, null, true) as $campo => [, $formato]): ?>
-          <th class="text-end"><?= e(isset($datos['totales'][$campo]) ? $celda($datos['totales'][$campo], $formato) : '') ?></th>
+          <th class="text-end c-num"><?= e(isset($datos['totales'][$campo]) ? $celda($datos['totales'][$campo], $formato) : '') ?></th>
         <?php endforeach; ?>
       </tr>
     </tfoot>
@@ -110,10 +106,10 @@ $estado = Nomina::ESTADOS[$datos['estado']] ?? $datos['estado'];
     <tbody>
     <?php foreach ($pago as $i => $p): ?>
       <tr>
-        <td class="text-center"><?= $i + 1 ?></td>
-        <td><?= e($p['nombre']) ?></td>
-        <td><?= e($p['cedula']) ?></td>
-        <td class="text-end fw-semibold<?= (float) $p['total'] < 0 ? ' text-danger' : '' ?>"><?= e($celda($p['total'], 'usd')) ?></td>
+        <td class="text-center c-fija"><?= $i + 1 ?></td>
+        <td class="c-texto"><?= e($p['nombre']) ?></td>
+        <td class="c-fija"><?= e($p['cedula']) ?></td>
+        <td class="text-end c-num fw-semibold<?= (float) $p['total'] < 0 ? ' text-danger' : '' ?>"><?= e($celda($p['total'], 'usd')) ?></td>
       </tr>
     <?php endforeach; ?>
     <?php if ($pago === []): ?>

@@ -19,7 +19,7 @@
  */
 'use strict';
 
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v6';
 const CACHE_PREFIX = 'adara-';
 const CACHE_ESTATICO = `${CACHE_PREFIX}estatico-${CACHE_VERSION}`;
 const CACHE_PAGINAS = `${CACHE_PREFIX}paginas-${CACHE_VERSION}`;
@@ -44,6 +44,13 @@ const PRECACHE_LOCAL = [
   'offline.html',
   'assets/css/adara.css',
   'assets/js/contacto.js',
+  'assets/js/numeros.js',
+  'assets/js/apk_descarga.js',
+  'assets/js/compartir.js',
+  'assets/js/compartir_imagen.js',
+  'assets/js/bienvenida.js',
+  'assets/js/pago_unificado.js',
+  'assets/css/compartir.css',
   'assets/js/offlineSync.js',
   'assets/js/offlineIndexedDb.js',
   'manifest.webmanifest',

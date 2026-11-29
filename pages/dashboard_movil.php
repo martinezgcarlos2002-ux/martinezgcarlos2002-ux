@@ -43,5 +43,6 @@ layout_start('Inicio', 'dashboard');
   });
 })();
 </script>
+<?php require ADARA_ROOT . '/pages/partials/bienvenida.php'; ?>
 <?php
 layout_end();

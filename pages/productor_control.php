@@ -301,7 +301,13 @@ layout_start('Control Productor: ' . $productor['nombre'], 'productores');
 
         <?php if ($puedeCrear): ?>
         <div class="card mb-3">
-          <div class="card-header py-2 fw-semibold">+ Registrar Pago</div>
+          <div class="card-header py-2 fw-semibold d-flex justify-content-between align-items-center gap-2">
+            <span>+ Registrar Pago</span>
+            <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalPagoUnificado"
+                    data-productor-id="<?= $pid ?>" data-nombre="<?= e($productor['nombre']) ?>" title="Un solo monto repartido desde la semana más antigua con deuda">
+              <i class="bi bi-cash-stack"></i> Pago unificado
+            </button>
+          </div>
           <div class="card-body">
             <?php if ($tasaVigente === null): ?>
               <div class="alert alert-warning py-2 small mb-3">
@@ -847,6 +853,10 @@ layout_start('Control Productor: ' . $productor['nombre'], 'productores');
     </div>
   </div>
 </div>
+<?php endif; ?>
+
+<?php if ($puedeCrear): ?>
+<?php require ADARA_ROOT . '/pages/partials/pago_unificado_modal.php'; ?>
 <?php endif; ?>
 
 <script nonce="<?= e(csp_nonce()) ?>">

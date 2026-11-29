@@ -214,5 +214,6 @@ layout_start('Dashboard', 'dashboard');
   <?php endif; ?>
 </div>
 <?php endif; ?>
+<?php require ADARA_ROOT . '/pages/partials/bienvenida.php'; ?>
 <?php
 layout_end();

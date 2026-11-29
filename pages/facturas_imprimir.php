@@ -29,12 +29,19 @@ $cli = $cliente ?? ['nombre' => $factura['cliente'], 'documento' => '', 'telefon
 <link rel="stylesheet" href="<?= e(asset_v('css/reportes.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_v('css/facturas_imprimir.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_v('css/cxc_firmas.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_v('css/compartir.css')) ?>">
 </head>
 <body>
 <div class="toolbar no-print">
   <a class="btn-adara-volver js-btn-volver" href="<?= e(url('facturas')) ?>"><i class="bi bi-arrow-left"></i> Volver</a>
   <button type="button" class="btn-adara-print" id="btnImprimir"><i class="bi bi-printer-fill"></i> Imprimir / Guardar PDF</button>
 </div>
+<?= Compartir::barra(
+    Compartir::factura($factura, $cli, $renglones),
+    Compartir::telefono((string) ($cli['telefono'] ?? '')),
+    (string) $cli['nombre'],
+    'Factura ' . $factura['numero']
+) ?>
 
 <section class="hoja">
   <header class="d-flex align-items-center gap-3 mb-3">

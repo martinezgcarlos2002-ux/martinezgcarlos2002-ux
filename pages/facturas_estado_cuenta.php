@@ -22,14 +22,22 @@ $saldoFinal = $asientos !== [] ? $asientos[array_key_last($asientos)]['saldo'] :
 <title>Estado de cuenta <?= e($cliente['nombre']) ?> – <?= e(APP_NAME) ?></title>
 <link rel="stylesheet" href="<?= e(BOOTSTRAP_CSS['href']) ?>" integrity="<?= e(BOOTSTRAP_CSS['integrity']) ?>" crossorigin="anonymous">
 <link rel="stylesheet" href="<?= e(BOOTSTRAP_ICONS_CSS['href']) ?>" integrity="<?= e(BOOTSTRAP_ICONS_CSS['integrity']) ?>" crossorigin="anonymous">
+<link rel="stylesheet" href="<?= e(asset_v('css/reportes.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_v('css/facturas_estado_cuenta.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_v('css/cxc_firmas.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_v('css/compartir.css')) ?>">
 </head>
 <body>
 <div class="barra no-print d-flex gap-2 p-2">
   <a class="btn btn-outline-secondary btn-sm" href="<?= e(url('facturas')) ?>"><i class="bi bi-arrow-left"></i> Volver</a>
   <button type="button" class="btn btn-primary btn-sm" id="btnImprimir"><i class="bi bi-printer"></i> Imprimir / Guardar PDF</button>
 </div>
+<?= Compartir::barra(
+    Compartir::estadoCuenta($cliente, $asientos, $hoy),
+    Compartir::telefono($cliente['telefono']),
+    $cliente['nombre'],
+    'Estado de cuenta ' . $cliente['nombre']
+) ?>
 
 <section class="hoja">
   <header class="d-flex align-items-center gap-3 mb-3">

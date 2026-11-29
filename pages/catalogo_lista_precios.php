@@ -19,13 +19,16 @@ $dmy = date('d/m/Y', strtotime($hoy));
 <title>Lista de precios — <?= e($empresa) ?></title>
 <link rel="stylesheet" href="<?= e(BOOTSTRAP_CSS['href']) ?>" integrity="<?= e(BOOTSTRAP_CSS['integrity']) ?>" crossorigin="anonymous">
 <link rel="stylesheet" href="<?= e(BOOTSTRAP_ICONS_CSS['href']) ?>" integrity="<?= e(BOOTSTRAP_ICONS_CSS['integrity']) ?>" crossorigin="anonymous">
+<link rel="stylesheet" href="<?= e(asset_v('css/reportes.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_v('css/catalogo_pdf.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_v('css/compartir.css')) ?>">
 </head>
 <body>
 <div class="barra no-print d-flex gap-2 p-2">
   <a class="btn btn-outline-secondary btn-sm" href="<?= e(url('catalogo')) ?>"><i class="bi bi-arrow-left"></i> Volver</a>
-  <button type="button" class="btn btn-primary btn-sm" id="btnImprimir">Imprimir / Guardar PDF</button>
+  <button type="button" class="btn btn-primary btn-sm" id="btnImprimir"><i class="bi bi-printer"></i> Imprimir / Guardar PDF</button>
 </div>
+<?= Compartir::barra(Compartir::listaPrecios($items, $tasa, $hoy), '', '', 'Lista de precios') ?>
 <section class="hoja">
   <header class="cab">
     <img src="<?= e(marca_logo_src()) ?>" alt="" class="logo">

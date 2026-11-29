@@ -19,6 +19,11 @@ $fechaCorta = static fn (string $f): string => (new DateTimeImmutable($f))->form
 $nombresDia = ['Sáb', 'Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie'];
 
 $puedeCrear = has_permiso(current_user(), 'productores', 'crear');
+// Ambas tablas usan las mismas 19 columnas y anchos: los días del resumen quedan bajo los días de la planilla.
+$colgroup = '<colgroup>' . implode('', array_map(
+    static fn (string $clase): string => '<col class="' . $clase . '">',
+    array_merge(['cs-n', 'cs-nombre', 'cs-cedula', 'cs-precio'], array_fill(0, 7, 'cs-dia'), ['cs-litros', 'cs-dinero', 'cs-dinero', 'cs-chico', 'cs-chico', 'cs-chico', 'cs-chico', 'cs-dinero'])
+)) . '</colgroup>';
 $inicio = new DateTimeImmutable($semana);
 $semanaAnterior = $inicio->modify('-7 days')->format('Y-m-d');
 $semanaSiguiente = $inicio->modify('+7 days')->format('Y-m-d');
@@ -94,28 +99,29 @@ layout_start('Control Semanal de Productores', 'productores');
 <form method="post" action="<?= e(url('productores_semana_guardar')) ?>" id="formSemana" autocomplete="off">
 <?= csrf_field() ?>
 <input type="hidden" name="semana" value="<?= e($semana) ?>">
-<div class="table-responsive mb-3">
+<div class="table-responsive mb-3 js-scroll-semana">
   <table class="table table-sm table-bordered table-hover align-middle mb-0 table-navy table-masiva" id="tblMasiva"
          data-export-title="Control Semanal de Productores"
          data-export-subtitle="Semana: <?= e($fecha($semana)) ?> (Sábado) — <?= e($fecha($semanaFin)) ?> (Viernes)"
          data-export-filename="Control_Semanal_Productores_<?= e((new DateTimeImmutable($semana))->format('d-m-Y')) ?>">
+    <?= $colgroup ?>
     <thead>
       <tr>
-        <th class="text-center">#</th>
-        <th>Nombre</th>
-        <th>Cédula</th>
-        <th class="text-end">Precio $/L</th>
+        <th class="text-center" data-fmt="entero">#</th>
+        <th data-fmt="texto">Nombre</th>
+        <th data-fmt="texto">Cédula</th>
+        <th class="text-end" data-fmt="precio">Precio $/L</th>
         <?php foreach ($dias as $i => $d): ?>
-          <th class="text-center"><?= e($nombresDia[$i]) ?><br><span class="fw-normal"><?= e($fechaCorta($d)) ?></span></th>
+          <th class="text-center" data-fmt="litros"><?= e($nombresDia[$i]) ?><span class="d-block fw-normal"><?= e($fechaCorta($d)) ?></span></th>
         <?php endforeach; ?>
-        <th class="text-end">Tot. Litros</th>
-        <th class="text-end">Total a Pagar $<br><span class="fw-normal">semana nueva</span></th>
-        <th class="text-end">Saldo viejo<br><span class="fw-normal">ciclo anterior</span></th>
-        <th class="text-end">Merc. $</th>
-        <th class="text-end">PM/Trans $</th>
-        <th class="text-end">Efec. $</th>
-        <th class="text-end">Tot. Abonos</th>
-        <th class="text-end">Pendiente a Pagar<br><span class="fw-normal">viejo + nuevo</span></th>
+        <th class="text-end" data-fmt="litros">Tot. Litros</th>
+        <th class="text-end" data-fmt="usd">Total a Pagar $<span class="d-block fw-normal">semana nueva</span></th>
+        <th class="text-end" data-fmt="usd">Saldo viejo<span class="d-block fw-normal">ciclo anterior</span></th>
+        <th class="text-end" data-fmt="usd">Merc. $</th>
+        <th class="text-end" data-fmt="usd">PM/Trans $</th>
+        <th class="text-end" data-fmt="usd">Efec. $</th>
+        <th class="text-end" data-fmt="usd">Tot. Abonos</th>
+        <th class="text-end" data-fmt="usd">Pendiente a Pagar<span class="d-block fw-normal">viejo + nuevo</span></th>
       </tr>
     </thead>
     <tbody>
@@ -134,7 +140,7 @@ layout_start('Control Semanal de Productores', 'productores');
           <?php if ($fila['corte'] !== null && $fila['corte'] >= $semana && $fila['corte'] < $semanaFin): ?><i class="bi bi-scissors text-muted" title="Corte de cuenta el <?= e($fecha($fila['corte'])) ?>: los días posteriores siguen abiertos"></i><?php elseif ($fila['corte'] !== null && $fila['corte'] >= $semanaFin): ?><i class="bi bi-lock-fill text-muted" title="Semana cortada: un administrador puede reabrirla"></i><?php endif; ?>
           <a class="link-productor" href="<?= e(url('productor_control', ['id' => $pid, 'semana' => $semana])) ?>"><?= e($fila['nombre']) ?></a>
         </td>
-        <td class="text-muted"><?= e($fila['documento'] ?: '—') ?></td>
+        <td class="text-muted text-nowrap"><?= e($fila['documento'] ?: '—') ?></td>
         <td class="text-end bg-col-dia num"><?= e(num($fila['precio'], 4)) ?></td>
         <?php foreach ($dias as $j => $d):
             $litros = $fila['litros_dia'][$d];
@@ -169,10 +175,7 @@ layout_start('Control Semanal de Productores', 'productores');
     </tbody>
     <tfoot>
       <tr>
-        <td>Totales</td>
-        <td></td>
-        <td></td>
-        <td></td>
+        <td colspan="4">Totales</td>
         <?php foreach ($dias as $d): ?>
           <td class="text-end"><?= e(num($totDia[$d], 1)) ?></td>
         <?php endforeach; ?>
@@ -190,24 +193,65 @@ layout_start('Control Semanal de Productores', 'productores');
 </div>
 
 <h6 class="text-navy fw-bold mb-2"><i class="bi bi-bar-chart"></i> Resumen Diario de Leche</h6>
-<div class="table-responsive mb-2">
-  <table class="table table-sm table-bordered align-middle mb-0 table-navy" id="tblResumenLeche">
+<div class="table-responsive mb-2 js-scroll-semana">
+  <table class="table table-sm table-bordered align-middle mb-0 table-navy table-masiva tabla-resumen-semana" id="tblResumenLeche">
+    <?= $colgroup ?>
     <thead>
       <tr>
-        <th>Concepto</th>
+        <th colspan="4" data-fmt="texto">Concepto</th>
         <?php foreach ($dias as $i => $d): ?>
-          <th class="text-center"><?= e($nombresDia[$i]) ?> <?= e($fechaCorta($d)) ?></th>
+          <th class="text-center" data-fmt="litros"><?= e($nombresDia[$i]) ?><span class="d-block fw-normal"><?= e($fechaCorta($d)) ?></span></th>
         <?php endforeach; ?>
-        <th class="text-center">Total semanal</th>
+        <th class="text-end" data-fmt="litros">Total<span class="d-block fw-normal">semanal</span></th>
+        <th colspan="7" data-fmt="texto" class="resumen-hueco"></th>
       </tr>
     </thead>
     <tbody>
       <tr id="filaRecibida">
-        <td>Leche recibida (productores)</td>
+        <td colspan="4">Leche recibida (productores)</td>
         <?php foreach ($dias as $d): ?>
           <td class="text-end num js-recibida" data-fecha="<?= e($d) ?>" data-litros="<?= e((string) $totDia[$d]) ?>"><?= e(num($totDia[$d], 1)) ?></td>
         <?php endforeach; ?>
         <td class="text-end num fw-bold"><?= e(num($tot['litros'], 1)) ?></td>
+        <?php
+          $mermasCampo = ['ventas_leche' => 'Ventas', 'cortesias_leche' => 'Cortesías', 'vales_leche' => 'Vales', 'leche_faltante' => 'Faltante'];
+          $totPorMerma = array_fill_keys(array_keys($mermasCampo), 0.0);
+          foreach ($dias as $d) {
+              foreach ($mermasCampo as $campoMerma => $_) {
+                  $totPorMerma[$campoMerma] += (float) ($diario[$d][$campoMerma] ?? 0);
+              }
+          }
+          $totMermas = array_sum($totPorMerma);
+          $aprovechamiento = $tot['litros'] > 0 ? max(0.0, min(100.0, (float) $totNeta / $tot['litros'] * 100)) : 0.0;
+        ?>
+        <td colspan="7" rowspan="6" class="resumen-panel no-export">
+          <div class="rp">
+            <div class="rp-titulo"><i class="bi bi-droplet-half" aria-hidden="true"></i> Balance de la semana</div>
+            <dl class="rp-tarjetas">
+              <div class="rp-tarjeta">
+                <dt>Leche recibida</dt>
+                <dd><?= e(num($tot['litros'], 1)) ?> <small>L</small></dd>
+              </div>
+              <div class="rp-tarjeta rp-merma">
+                <dt>Mermas</dt>
+                <dd><span class="js-rp-merma"><?= e(num($totMermas, 1)) ?></span> <small>L</small></dd>
+              </div>
+              <div class="rp-tarjeta rp-neta">
+                <dt>Leche procesada</dt>
+                <dd><span class="js-rp-neta"><?= e(num($totNeta, 1)) ?></span> <small>L</small></dd>
+              </div>
+            </dl>
+            <div class="rp-aprov">
+              <div class="rp-aprov-txt"><span>Aprovechamiento de la leche recibida</span><strong class="js-rp-pct"><?= e(num($aprovechamiento, 1)) ?> %</strong></div>
+              <div class="rp-barra" role="presentation"><span class="js-rp-barra" data-pct="<?= e(number_format($aprovechamiento, 1, '.', '')) ?>"></span></div>
+            </div>
+            <ul class="rp-detalle">
+              <?php foreach ($mermasCampo as $campoMerma => $etiquetaMerma): ?>
+              <li><?= e($etiquetaMerma) ?> <strong class="js-rp-campo" data-campo="<?= e($campoMerma) ?>"><?= e(num($totPorMerma[$campoMerma], 1)) ?></strong> L</li>
+              <?php endforeach; ?>
+            </ul>
+          </div>
+        </td>
       </tr>
       <?php
         $filasMerma = [
@@ -220,7 +264,7 @@ layout_start('Control Semanal de Productores', 'productores');
             $totCampo = 0.0;
       ?>
       <tr data-campo="<?= e($campo) ?>">
-        <td><?= e($etiqueta) ?></td>
+        <td colspan="4"><?= e($etiqueta) ?></td>
         <?php foreach ($dias as $d):
             $val = (float) ($diario[$d][$campo] ?? 0);
             $totCampo += $val;
@@ -237,7 +281,7 @@ layout_start('Control Semanal de Productores', 'productores');
       </tr>
       <?php endforeach; ?>
       <tr class="table-warning">
-        <td><strong>LECHE PROCESADA NETA (Litros)</strong></td>
+        <td colspan="4"><strong>LECHE PROCESADA NETA (Litros)</strong></td>
         <?php foreach ($dias as $d): ?>
           <td class="text-end num fw-bold js-neta" data-fecha="<?= e($d) ?>"><?= e(num($netaDia[$d] ?? 0, 1)) ?></td>
         <?php endforeach; ?>
@@ -246,8 +290,6 @@ layout_start('Control Semanal de Productores', 'productores');
     </tbody>
   </table>
 </div>
-<p class="text-muted small">Neta = recibida − (ventas + cortesías + vales + faltante). Ese valor es el que usa el costo de producción de queso, no la leche bruta.</p>
-
 <div class="d-flex justify-content-end flex-wrap gap-2 mb-4">
   <button type="button" class="btn btn-outline-success js-export-xlsx"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</button>
   <button type="button" class="btn btn-outline-danger js-export-pdf"><i class="bi bi-file-earmark-pdf"></i> Exportar PDF</button>
@@ -338,18 +380,48 @@ layout_start('Control Semanal de Productores', 'productores');
     });
   }
   filtrar(document.getElementById('buscarProductor'), Array.prototype.slice.call(document.querySelectorAll('#tblMasiva tbody tr')));
+
+  // Planilla y resumen comparten columnas: en pantallas angostas se desplazan juntos.
+  var envolturas = Array.prototype.slice.call(document.querySelectorAll('.js-scroll-semana'));
+  var moviendo = null;
+  envolturas.forEach(function (w) {
+    w.addEventListener('scroll', function () {
+      if (moviendo && moviendo !== w) return;
+      moviendo = w;
+      envolturas.forEach(function (o) { if (o !== w && o.scrollLeft !== w.scrollLeft) o.scrollLeft = w.scrollLeft; });
+      clearTimeout(w._fin);
+      w._fin = setTimeout(function () { moviendo = null; }, 80);
+    }, { passive: true });
+  });
   filtrar(document.getElementById('buscarLitraje'), Array.prototype.slice.call(document.querySelectorAll('#listaLitraje .list-group-item')));
 
   document.getElementById('inpSemana').addEventListener('change', function () {
     if (this.value) document.getElementById('formIrSemana').submit();
   });
 
+  function litros(n) {
+    var partes = Math.abs(n).toFixed(1).split('.');
+    return (n < 0 ? '-' : '') + partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + partes[1];
+  }
+
+  function pintarBalance(recibida, merma, neta) {
+    var pct = recibida > 0 ? Math.max(0, Math.min(100, neta / recibida * 100)) : 0;
+    var set = function (sel, txt) { var el = document.querySelector(sel); if (el) el.textContent = txt; };
+    set('.js-rp-merma', litros(merma));
+    set('.js-rp-neta', litros(neta));
+    set('.js-rp-pct', litros(pct) + ' %');
+    var barra = document.querySelector('.js-rp-barra');
+    if (barra) barra.style.width = pct.toFixed(1) + '%';
+  }
+
   function recalcNeta() {
     var totCampo = { ventas_leche: 0, cortesias_leche: 0, vales_leche: 0, leche_faltante: 0 };
     var totNeta = 0;
+    var totRecibida = 0;
     document.querySelectorAll('#filaRecibida .js-recibida').forEach(function (cell) {
       var fecha = cell.getAttribute('data-fecha');
       var rec = parseFloat(cell.getAttribute('data-litros') || '0') || 0;
+      totRecibida += rec;
       var merma = 0;
       document.querySelectorAll('.js-merma[data-fecha="' + fecha + '"]').forEach(function (inp) {
         var n = parseFloat(inp.value || '0') || 0;
@@ -360,18 +432,25 @@ layout_start('Control Semanal de Productores', 'productores');
       var neta = Math.max(0, rec - merma);
       totNeta += neta;
       var out = document.querySelector('.js-neta[data-fecha="' + fecha + '"]');
-      if (out) out.textContent = neta.toFixed(1);
+      if (out) out.textContent = litros(neta);
     });
+    var totMerma = 0;
     Object.keys(totCampo).forEach(function (c) {
+      totMerma += totCampo[c];
       var el = document.querySelector('.js-tot-merma[data-campo="' + c + '"]');
-      if (el) el.textContent = totCampo[c] > 0 ? totCampo[c].toFixed(1) : '—';
+      if (el) el.textContent = totCampo[c] > 0 ? litros(totCampo[c]) : '—';
+      var det = document.querySelector('.js-rp-campo[data-campo="' + c + '"]');
+      if (det) det.textContent = litros(totCampo[c]);
     });
     var totEl = document.querySelector('.js-neta-total');
-    if (totEl) totEl.textContent = totNeta.toFixed(1);
+    if (totEl) totEl.textContent = litros(totNeta);
+    pintarBalance(totRecibida, totMerma, totNeta);
   }
   document.querySelectorAll('.js-merma').forEach(function (inp) {
     inp.addEventListener('input', recalcNeta);
   });
+  var barraInicial = document.querySelector('.js-rp-barra');
+  if (barraInicial) barraInicial.style.width = (parseFloat(barraInicial.getAttribute('data-pct')) || 0) + '%';
 
   var modal = document.getElementById('modalLitraje');
   if (!modal) return;

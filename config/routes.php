@@ -227,6 +227,16 @@ return [
         'accion'  => 'crear',
         'POST'    => [ProductoresController::class, 'pagoStore'],
     ],
+    'productores_pago_unificado_datos' => [
+        'modulo'  => 'productores',
+        'accion'  => 'crear',
+        'GET'     => [ProductoresController::class, 'pagoUnificadoDatos'],
+    ],
+    'productores_pago_unificado' => [
+        'modulo'  => 'productores',
+        'accion'  => 'crear',
+        'POST'    => [ProductoresController::class, 'pagoUnificadoStore'],
+    ],
     // Además del permiso RBAC, el controlador exige rol admin en estas dos rutas.
     'productores_cierre_editar' => [
         'modulo'  => 'productores',
@@ -820,7 +830,6 @@ return [
     'transportistas_reabrir_semana' => [
         'modulo'  => 'transportistas',
         'accion'  => 'editar',
-        'GET'     => [TransporteController::class, 'reabrirSemana'],
         'POST'    => [TransporteController::class, 'reabrirSemana'],
     ],
     'transportistas_estado' => [

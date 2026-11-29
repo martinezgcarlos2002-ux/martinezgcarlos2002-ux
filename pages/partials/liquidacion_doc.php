@@ -19,6 +19,16 @@ $p = $doc['productor'];
 $pagosDoc = $doc['pagos'] ?? [];
 $saldo = (float) $doc['saldo_usd'];
 $saldoCls = $saldo > 0 ? 'saldo-positivo' : ($saldo == 0.0 ? 'saldo-cero' : '');
+$saldoEtiqueta = $saldo > 0 ? 'Neto a pagar al productor' : ($saldo < 0 ? 'Saldo a favor de la empresa (se descuenta la próxima semana)' : 'Liquidado');
+$arrastre = (float) ($doc['arrastre_usd'] ?? 0);
+$arrastrePeriodo = !empty($doc['arrastre_desde']) && !empty($doc['arrastre_hasta'])
+    ? $fecha((string) $doc['arrastre_desde']) . ' – ' . $fecha((string) $doc['arrastre_hasta'])
+    : '';
+$arrastreTexto = match (true) {
+    $arrastre > 0 => 'Saldo pendiente a favor del productor',
+    $arrastre < 0 => 'Saldo a favor de la empresa (deuda del productor)',
+    default       => 'Sin saldo de semanas anteriores',
+};
 $logoSrc = $logoSrc ?? marca_logo_src();
 $empresaNombre = marca()['nombre_empresa'];
 ?>
@@ -68,6 +78,10 @@ $empresaNombre = marca()['nombre_empresa'];
             <div>Total entregas: <strong><?= count($doc['entregas']) ?> registros</strong></div>
             <div>Litros suministrados: <strong><?= e(num($doc['litros'], 1)) ?> L</strong></div>
             <div>Precio promedio: <strong><?= $doc['precio_promedio'] !== null ? e($usd($doc['precio_promedio'], 4)) . '/L' : '—' ?></strong></div>
+            <div class="<?= $arrastre < 0 ? 'arrastre-empresa' : ($arrastre > 0 ? 'arrastre-productor' : '') ?>">
+              Saldo anterior: <strong><?= $arrastre > 0 ? '+' : '' ?><?= e($usd($arrastre)) ?></strong>
+              <?php if ($arrastre != 0.0): ?><span class="d-block small"><?= e($arrastreTexto) ?><?= $arrastrePeriodo !== '' ? ' · ' . e($arrastrePeriodo) : '' ?></span><?php endif; ?>
+            </div>
           </div>
         </td>
       </tr>
@@ -150,18 +164,26 @@ $empresaNombre = marca()['nombre_empresa'];
     <table class="resumen-wrap" width="100%" cellpadding="0" cellspacing="0"><tr><td width="50%"></td><td width="50%">
       <table class="resumen-box" width="100%" cellpadding="0" cellspacing="0">
         <tr class="resumen-row">
-          <td>Total facturado</td>
+          <td>Producción del período (leche)</td>
           <td class="text-end fw-semibold"><?= e($usd($doc['facturado_usd'])) ?></td>
         </tr>
+        <tr class="resumen-row <?= $arrastre < 0 ? 'arrastre-empresa' : ($arrastre > 0 ? 'arrastre-productor' : '') ?>">
+          <td>
+            <?= $arrastre < 0 ? '(−) ' : ($arrastre > 0 ? '(+) ' : '') ?><?= e($arrastreTexto) ?>
+            <?php if ($arrastrePeriodo !== ''): ?><span class="d-block small fw-normal">Semanas <?= e($arrastrePeriodo) ?></span><?php endif; ?>
+          </td>
+          <td class="text-end fw-semibold"><?= $arrastre > 0 ? '+' : '' ?><?= e($usd($arrastre)) ?></td>
+        </tr>
         <tr class="resumen-row">
-          <td>Total pagado</td>
-          <td class="text-end fw-semibold pagado-verde"><?= e($usd($doc['pagado_usd'])) ?></td>
+          <td>(−) Abonos y mercancía del período</td>
+          <td class="text-end fw-semibold pagado-verde"><?= (float) $doc['pagado_usd'] > 0 ? '-' : '' ?><?= e($usd($doc['pagado_usd'])) ?></td>
         </tr>
         <tr class="resumen-row saldo-row <?= e($saldoCls) ?>">
-          <td>Saldo (USD)</td>
+          <td><?= e($saldoEtiqueta) ?></td>
           <td class="text-end"><?= e($usd($saldo)) ?></td>
         </tr>
       </table>
+      <p class="formula-neto">Neto = producción del período + saldo anterior − abonos y mercancía.</p>
     </td></tr></table>
 
     <div class="doc-footer">

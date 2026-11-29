@@ -417,9 +417,10 @@ final class ProductoresController
         }
 
         $tasa = TasaCambio::vigenteEn(get_db(), date('Y-m-d H:i:s'));
+        $arrastres = $this->cierres->arrastresHaciaTodos($desde);
         $documentos = [];
         foreach ($productores as $productor) {
-            $documentos[] = $this->datosLiquidacion($productor, $desde, $hasta);
+            $documentos[] = $this->datosLiquidacion($productor, $desde, $hasta, $arrastres[(int) $productor['id']] ?? null);
         }
 
         $tasaValor = is_array($tasa) ? ($tasa['tasa'] ?? null) : null;
@@ -1072,9 +1073,10 @@ final class ProductoresController
         }
 
         $tasa = TasaCambio::vigenteEn(get_db(), date('Y-m-d H:i:s'));
+        $arrastres = $this->cierres->arrastresHaciaTodos($desde);
         $documentos = [];
         foreach ($productores as $productor) {
-            $documentos[] = $this->datosLiquidacion($productor, $desde, $hasta);
+            $documentos[] = $this->datosLiquidacion($productor, $desde, $hasta, $arrastres[(int) $productor['id']] ?? null);
         }
         if ($documentos === []) {
             return null;
@@ -1117,12 +1119,21 @@ final class ProductoresController
         return $html;
     }
 
-    /** @return array{productor:array, numero:string, entregas:list<array>, pagos:list<array>, litros:string, facturado_usd:string, pagado_usd:string, saldo_usd:string, precio_promedio:?string} */
-    private function datosLiquidacion(array $productor, string $desde, string $hasta): array
+    /**
+     * Neto = producción del período + saldo anterior (con signo) - abonos y mercancía aplicados al período.
+     * Saldo anterior positivo: la empresa todavía le debe al productor. Negativo: el productor recibió de más
+     * y la diferencia se descuenta aquí. Es el pendiente del último cierre antes del ciclo que abre el período,
+     * así que ya descuenta los pagos que se aplicaron a semanas viejas.
+     *
+     * @param array{pendiente:string, desde:string, hasta:string}|null $viejo  de CierreSemanal::arrastresHaciaTodos($desde)
+     * @return array{productor:array, numero:string, entregas:list<array>, pagos:list<array>, litros:string, facturado_usd:string, arrastre_usd:string, arrastre_desde:?string, arrastre_hasta:?string, pagado_usd:string, saldo_usd:string, precio_promedio:?string}
+     */
+    private function datosLiquidacion(array $productor, string $desde, string $hasta, ?array $viejo): array
     {
         $pid = (int) $productor['id'];
+        $diaCierre = CierreSemanal::diaCierreValido($productor['dia_cierre']);
         $entregas = $this->entregas->detallePeriodo($pid, $desde, $hasta);
-        $pagos = $this->pagos->aplicadosEnPeriodo($pid, $desde, $hasta, CierreSemanal::diaCierreValido($productor['dia_cierre']));
+        $pagos = $this->pagos->aplicadosEnPeriodo($pid, $desde, $hasta, $diaCierre);
         // $pagos: fecha, tipo (efectivo/mercancía/transferencia/pago móvil), monto_usd — se lista en el PDF.
 
         $litros = 0;
@@ -1133,6 +1144,14 @@ final class ProductoresController
         }
         $pagado = array_sum(array_map(static fn (array $p): int => Caja::aCentavos($p['monto_usd']), $pagos));
 
+        $arrastre = Caja::aCentavos($viejo['pendiente'] ?? 0);
+        $arrastreHasta = $arrastre !== 0 ? ($viejo['hasta'] ?? null) : null;
+        $arrastreDesde = match (true) {
+            $arrastreHasta === null => null,
+            $arrastre > 0           => $viejo['desde'] ?? null,
+            default                 => CierreSemanal::semanaDe($arrastreHasta, $diaCierre),
+        };
+
         return [
             'productor'       => $productor,
             'numero'          => str_pad((string) $pid, 4, '0', STR_PAD_LEFT) . '-' . date('Ymd'),
@@ -1140,8 +1159,11 @@ final class ProductoresController
             'pagos'           => $pagos,
             'litros'          => Producto::desdeMilesimas($litros),
             'facturado_usd'   => Caja::desdeCentavos($facturado),
+            'arrastre_usd'    => Caja::desdeCentavos($arrastre),
+            'arrastre_desde'  => $arrastreDesde,
+            'arrastre_hasta'  => $arrastreHasta,
             'pagado_usd'      => Caja::desdeCentavos($pagado),
-            'saldo_usd'       => Caja::desdeCentavos($facturado - $pagado),
+            'saldo_usd'       => Caja::desdeCentavos($facturado + $arrastre - $pagado),
             'precio_promedio' => $litros > 0 ? number_format(($facturado / 100) / ($litros / 1000), 4, '.', '') : null,
         ];
     }
@@ -1183,6 +1205,71 @@ final class ProductoresController
                 : ''
         ));
         redirect('productor_control', ['id' => $productorId, 'semana' => $resultado['semana_inicio']]);
+    }
+
+    /** GET JSON para la vista previa del pago unificado: semanas con deuda (centavos), semana activa y tasa de la fecha. */
+    public function pagoUnificadoDatos(): void
+    {
+        $productorId = parse_int_range($_GET['productor_id'] ?? null, 1, PHP_INT_MAX);
+        $productor = $productorId === null ? null : $this->productores->find($productorId);
+        if ($productor === null) {
+            json_response(404, ['ok' => false, 'errores' => ['general' => 'El productor no existe.']]);
+        }
+        $fecha = parse_date($_GET['fecha'] ?? '') ?? date('Y-m-d');
+        $fecha = min($fecha, date('Y-m-d'));
+        $momento = $fecha === date('Y-m-d') ? date('Y-m-d H:i:s') : $fecha . ' 23:59:59';
+        $tasa = TasaCambio::vigenteEn(get_db(), $momento);
+        $servicio = new PagoUnificadoProductor(get_db());
+
+        json_response(200, [
+            'ok'        => true,
+            'productor' => ['id' => (int) $productor['id'], 'nombre' => (string) $productor['nombre']],
+            'semanas'   => array_map(static fn (array $s): array => [
+                'inicio'     => $s['inicio'],
+                'fin'        => $s['fin'],
+                'pendiente'  => $s['pendiente'],
+                'tope'       => $s['tope'],
+                'sin_cierre' => $s['sin_cierre'],
+            ], $servicio->semanasPendientes($productorId)),
+            'activa'    => $servicio->semanaActiva($productorId),
+            'fecha'     => $fecha,
+            'tasa'      => $tasa['tasa'] ?? null,
+        ]);
+    }
+
+    /** Un monto repartido en cascada sobre las semanas pendientes, en una sola transacción. */
+    public function pagoUnificadoStore(): void
+    {
+        $productorId = parse_int_range($_POST['productor_id'] ?? null, 1, PHP_INT_MAX);
+        $volver = ($_POST['volver'] ?? '') === 'deudas'
+            ? ['productores', ['filtro' => 'con_deuda']]
+            : ['productor_control', ['id' => $productorId]];
+        if ($productorId === null) {
+            $this->fallar(['productor_id' => 'Productor inválido.'], 'productores');
+        }
+
+        try {
+            $pago = $this->validarPagoUnificado($productorId);
+            $resultado = Database::transaction(
+                fn (): array => (new PagoUnificadoProductor(get_db()))->registrar($pago, (int) current_user()['id'])
+            );
+        } catch (ValidationException $e) {
+            $this->auditarFalloPago($e->errors);
+            $this->fallar($e->errors, $volver[0], $volver[1]);
+        } catch (Throwable $e) {
+            $this->auditarFalloPago(['error' => $e::class, 'sqlstate' => $e instanceof PDOException ? ($e->errorInfo[0] ?? null) : null]);
+            throw $e;
+        }
+
+        flash('success', sprintf(
+            'Pago unificado registrado: $%s repartido en %d semana%s%s.%s',
+            num($resultado['monto_usd']),
+            $resultado['semanas'],
+            $resultado['semanas'] === 1 ? '' : 's',
+            (float) $resultado['sobrante_usd'] > 0 ? ' y $' . num($resultado['sobrante_usd']) . ' como adelanto de la semana activa' : '',
+            $resultado['cuenta'] === null ? '' : ($resultado['cuenta'] === 'banco' ? ' Egreso asentado en banco.' : ' Egreso asentado en caja (efectivo).')
+        ));
+        redirect('productor_control', ['id' => $productorId, 'tab' => 'cierres']);
     }
 
     /** Solo administrador. El pago se anula (no se borra) y su egreso se revierte con un contra-asiento. */
@@ -1296,6 +1383,52 @@ final class ProductoresController
             'semana_inicio' => $semana,
             'referencia'    => $referencia === '' ? null : $referencia,
             'descripcion'   => $descripcion === '' ? null : $descripcion,
+        ];
+    }
+
+    /** @return array{productor_id:int, tipo:string, moneda:string, monto:string, fecha:string, referencia:?string, descripcion:?string, firma:string} */
+    private function validarPagoUnificado(int $productorId): array
+    {
+        $errors = [];
+        $tipo = PagoProductor::normalizarTipo($_POST['tipo'] ?? null);
+        if ($tipo === null) {
+            $errors['tipo'] = 'Tipo de pago inválido: Efectivo, Mercancía, Pago Móvil o Transferencia.';
+        }
+        $moneda = $_POST['moneda'] ?? 'USD';
+        if (!is_string($moneda) || !in_array($moneda, PagoProductor::MONEDAS, true)) {
+            $errors['moneda'] = 'Moneda inválida.';
+        }
+        $monto = parse_decimal($_POST['monto'] ?? null, 2, 100000000);
+        if ($monto === null) {
+            $errors['monto'] = 'Monto inválido: mayor que 0, hasta 2 decimales.';
+        }
+        $fecha = parse_date($_POST['fecha'] ?? '');
+        if ($fecha === null) {
+            $errors['fecha'] = 'Fecha inválida.';
+        } elseif ($fecha > date('Y-m-d')) {
+            $errors['fecha'] = 'No se pueden registrar pagos en fechas futuras.';
+        }
+        $referencia = post_string('referencia', 40);
+        if ($tipo !== null && PagoProductor::requiereReferencia($tipo) && $referencia === '') {
+            $errors['referencia'] = sprintf('La referencia es obligatoria para %s.', PagoProductor::TIPOS[$tipo]);
+        }
+        $firma = post_string('firma', 2000);
+        if (!preg_match('/^(\d{4}-\d{2}-\d{2}:\d+\|)*activa:\d+$/', $firma)) {
+            $errors['monto'] = 'Revisa el desglose del reparto antes de confirmar.';
+        }
+        if ($errors) {
+            throw new ValidationException($errors);
+        }
+        $descripcion = post_string('descripcion', 180);
+        return [
+            'productor_id' => $productorId,
+            'tipo'         => $tipo,
+            'moneda'       => $moneda,
+            'monto'        => $monto,
+            'fecha'        => $fecha,
+            'referencia'   => $referencia === '' ? null : $referencia,
+            'descripcion'  => $descripcion === '' ? null : $descripcion,
+            'firma'        => $firma,
         ];
     }
 

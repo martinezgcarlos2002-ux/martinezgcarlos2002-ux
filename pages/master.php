@@ -72,7 +72,7 @@ layout_master_start('Panel de Empresas', 'master');
                   <option value="<?= e($prefijo) ?>"<?= ($form['prefijo_cedula'] ?? 'V-') === $prefijo ? ' selected' : '' ?>><?= e($prefijo) ?></option>
                 <?php endforeach; ?>
               </select>
-              <input class="form-control" type="number" id="cedula_numero" name="cedula_numero" value="<?= $val('cedula_numero') ?>"
+              <input class="form-control" type="number" id="cedula_numero" name="cedula_numero" data-formato="no" value="<?= $val('cedula_numero') ?>"
                      placeholder="Ej: 12345678" min="1" max="9999999999" step="1" inputmode="numeric" required autocomplete="off">
             </div>
             <?= $err('sa_cedula') ?>

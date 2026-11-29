@@ -209,7 +209,7 @@ final class TransporteController
     public function reabrirSemana(): void
     {
         $this->responder(function (): array {
-            $pagoId = parse_int_range($_GET['pago_id'] ?? ($_POST['pago_id'] ?? ''), 1, 4294967295)
+            $pagoId = parse_int_range($_POST['pago_id'] ?? '', 1, 4294967295)
                 ?? throw new ValidationException(['pago_id' => 'Cierre inválido.']);
             $trId = $this->log->reabrirSemana($pagoId, (int) current_user()['id']);
             return [

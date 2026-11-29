@@ -10,8 +10,11 @@ declare(strict_types=1);
  * @var string $deudasTitulo
  * @var string $deudasVolver
  * @var string $deudasNota
+ * @var bool $deudasPagoUnificado  productores: columna con el botón de pago unificado
  */
 $deudasFilas = $deudasFilas ?? [];
+$conPago = !empty($deudasPagoUnificado);
+$columnas = $conPago ? 5 : 4;
 $fmt = static function (string $iso): string {
     $dt = DateTimeImmutable::createFromFormat('!Y-m-d', substr($iso, 0, 10));
     return $dt instanceof DateTimeImmutable ? $dt->format('d/m/Y') : $iso;
@@ -36,11 +39,12 @@ $fmt = static function (string $iso): string {
           <th>Concepto</th>
           <th>Semana</th>
           <th class="text-end">Saldo pendiente</th>
+          <?php if ($conPago): ?><th class="text-end">Acción</th><?php endif; ?>
         </tr>
       </thead>
       <tbody>
       <?php if ($deudasFilas === []): ?>
-        <tr><td colspan="4" class="text-center text-muted py-4">No hay cuentas con saldo pendiente anterior a esta semana.</td></tr>
+        <tr><td colspan="<?= $columnas ?>" class="text-center text-muted py-4">No hay cuentas con saldo pendiente anterior a esta semana.</td></tr>
       <?php endif; ?>
       <?php foreach ($deudasFilas as $fila): ?>
         <tr>
@@ -54,6 +58,14 @@ $fmt = static function (string $iso): string {
           <td><?= e($fila['concepto']) ?></td>
           <td class="text-nowrap"><?= e($fmt($fila['desde'])) ?> – <?= e($fmt($fila['hasta'])) ?></td>
           <td class="text-end fw-semibold text-danger">$<?= e(num($fila['deuda'])) ?></td>
+          <?php if ($conPago): ?>
+          <td class="text-end">
+            <button type="button" class="btn btn-sm btn-success text-nowrap" data-bs-toggle="modal" data-bs-target="#modalPagoUnificado"
+                    data-productor-id="<?= (int) $fila['cuenta_id'] ?>" data-nombre="<?= e($fila['cuenta']) ?>" data-volver="deudas">
+              <i class="bi bi-cash-stack"></i> Pago unificado
+            </button>
+          </td>
+          <?php endif; ?>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -62,6 +74,7 @@ $fmt = static function (string $iso): string {
         <tr>
           <th colspan="3" class="text-end">Total (mismo criterio que el dashboard)</th>
           <th class="text-end text-danger">$<?= e(num($deudasTotal)) ?></th>
+          <?php if ($conPago): ?><th></th><?php endif; ?>
         </tr>
       </tfoot>
       <?php endif; ?>

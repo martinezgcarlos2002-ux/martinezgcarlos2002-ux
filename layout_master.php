@@ -35,6 +35,7 @@ function layout_master_start(string $title, string $active = 'master'): void
 <link rel="stylesheet" href="<?= e(BOOTSTRAP_CSS['href']) ?>" integrity="<?= e(BOOTSTRAP_CSS['integrity']) ?>" crossorigin="anonymous">
 <link rel="stylesheet" href="<?= e(BOOTSTRAP_ICONS_CSS['href']) ?>" integrity="<?= e(BOOTSTRAP_ICONS_CSS['integrity']) ?>" crossorigin="anonymous">
 <link rel="stylesheet" href="<?= e(asset_v('css/adara.css')) ?>">
+<script src="<?= e(asset_v('js/numeros.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
 </head>
 <body class="app master-app">
 <div class="sidebar" id="appSidebar">
@@ -197,6 +198,7 @@ window.addEventListener('pageshow', function (e) { if (e.persisted) location.rel
   });
 })();
 </script>
+<script src="<?= e(asset_v('js/apk_descarga.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
 </body>
 </html>
 <?php

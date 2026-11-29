@@ -207,6 +207,7 @@ final class AuthController
         }
 
         $this->intentos()->registrar($email, $ip, true);
+        $ultimoAcceso = $usuarios->ultimoAcceso($userId);
         $usuarios->touchLastLogin($userId);
         if ($cliente !== null) {
             sesion_nueva();
@@ -215,6 +216,9 @@ final class AuthController
         if ($cliente !== null) {
             $_SESSION['tenant_id'] = (int) $cliente['id'];
             $_SESSION['db_activa'] = (string) $cliente['nombre_db_fisica'];
+        }
+        if ($ultimoAcceso === null || substr($ultimoAcceso, 0, 10) < date('Y-m-d')) {
+            $_SESSION['bienvenida'] = 'usuario';
         }
         audit_log('auth', 'login_exitoso', null, 'usuarios', $userId, $userId);
 

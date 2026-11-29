@@ -26,12 +26,14 @@ $fecha = (new DateTimeImmutable((string) $v['fecha']))->format('d/m/Y H:i');
 <link rel="stylesheet" href="<?= e(BOOTSTRAP_ICONS_CSS['href']) ?>" integrity="<?= e(BOOTSTRAP_ICONS_CSS['integrity']) ?>" crossorigin="anonymous">
 <link rel="stylesheet" href="<?= e(asset_v('css/reportes.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_v('css/ventas_ticket.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_v('css/compartir.css')) ?>">
 </head>
 <body class="ticket-pos">
 <div class="toolbar no-print">
   <a class="btn-adara-volver js-btn-volver" href="<?= e(url('ventas_nueva')) ?>"><i class="bi bi-arrow-left"></i> Volver</a>
   <button type="button" class="btn-adara-print" id="btnImprimir"><i class="bi bi-printer-fill"></i> Imprimir / Guardar PDF</button>
 </div>
+<?= Compartir::barra(Compartir::ticket($v, $cliente, $metodo), '', $cliente, 'Venta ' . $v['numero']) ?>
 <div class="ticket">
   <div class="ticket-head">
     <?php if ($logo !== ''): ?>

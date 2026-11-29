@@ -235,6 +235,15 @@ final class Usuario
         return $stmt->rowCount() === 1;
     }
 
+    /** Último ingreso antes del actual (Y-m-d H:i:s), o null si nunca entró. */
+    public function ultimoAcceso(int $id): ?string
+    {
+        $stmt = $this->db->prepare('SELECT ultimo_acceso FROM usuarios WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        $valor = $stmt->fetchColumn();
+        return is_string($valor) && $valor !== '' ? $valor : null;
+    }
+
     public function touchLastLogin(int $id): void
     {
         $stmt = $this->db->prepare('UPDATE usuarios SET ultimo_acceso = NOW() WHERE id = :id');

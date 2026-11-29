@@ -5,6 +5,11 @@ declare(strict_types=1);
  * Arma storage/plantillas/plantilla_maestra.xlsx.
  * Hojas: Saldos, Movimientos (tablas + validación) y Parametros (oculta).
  */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 $destino = dirname(__DIR__) . '/storage/plantillas/plantilla_maestra.xlsx';
 if (!is_dir(dirname($destino))) {
     mkdir(dirname($destino), 0775, true);

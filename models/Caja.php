@@ -78,11 +78,11 @@ final class Caja
     {
         $stmt = $this->db->prepare(
             "INSERT INTO caja_movimientos
-                 (fecha, tipo, cuenta, moneda, monto, tasa_bs_por_usd, monto_usd, concepto, origen, cierre_id, abono_id, registrado_por)
+                 (fecha, tipo, cuenta, moneda, monto, tasa_bs_por_usd, monto_usd, concepto, origen, cierre_id, abono_id, registrado_por, soporte_super_admin_id)
              VALUES
-                 (:fecha, 'egreso', :cuenta, :moneda, :monto, :tasa_bs_por_usd, :monto_usd, :concepto, 'pago_productor', :cierre_id, :abono_id, :registrado_por)"
+                 (:fecha, 'egreso', :cuenta, :moneda, :monto, :tasa_bs_por_usd, :monto_usd, :concepto, 'pago_productor', :cierre_id, :abono_id, :registrado_por, :soporte)"
         );
-        $stmt->execute(['concepto' => mb_substr($data['concepto'], 0, 160)] + $data);
+        $stmt->execute(['concepto' => mb_substr($data['concepto'], 0, 160), 'soporte' => self::idSoporte()] + $data);
         return (int) $this->db->lastInsertId();
     }
 

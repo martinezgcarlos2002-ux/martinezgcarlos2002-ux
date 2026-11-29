@@ -568,12 +568,69 @@ body.sidebar-abierto .sidebar-overlay { display: block; }
 .bg-col-abono { background-color: #f3e8ff; color: #6b21a8; font-weight: 700; }
 .bg-col-pend { background-color: #e8eef8; color: #1e3a5f; font-weight: 700; }
 .bg-procesada { background-color: #dcfce7; }
-.table-masiva { min-width: 1280px; font-size: .74rem; }
+/* Control Semanal: planilla y "Resumen Diario de Leche" comparten <colgroup> y anchos fijos,
+   así cada día del resumen queda bajo el mismo día de la planilla (también al imprimir). */
+.table-masiva { table-layout: fixed; width: 100%; min-width: 96rem; font-size: .74rem; }
+.table-masiva col.cs-n { width: 2.4rem; }
+.table-masiva col.cs-nombre { width: 10.5rem; }
+.table-masiva col.cs-cedula { width: 6rem; }
+.table-masiva col.cs-precio { width: 4.4rem; }
+.table-masiva col.cs-dia { width: 4.2rem; }
+.table-masiva col.cs-litros { width: 4.8rem; }
+.table-masiva col.cs-dinero { width: 6.2rem; }
+.table-masiva col.cs-chico { width: 5.1rem; }
+.table-masiva thead th,
+.table-responsive > .table.table-masiva thead th { white-space: normal; overflow-wrap: normal; word-break: normal; }
+.table-responsive.js-scroll-semana { scroll-behavior: auto; }
+.tabla-resumen-semana .resumen-hueco { background: #1e3a5f; }
+.tabla-resumen-semana .resumen-panel {
+    vertical-align: middle !important;
+    padding: 1rem 1.25rem;
+    background: linear-gradient(180deg, #f8fafc 0%, #eef3fb 100%);
+}
+.rp { color: #1e293b; }
+.rp-titulo {
+    margin-bottom: .65rem;
+    color: #1e3a5f;
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+.rp-tarjetas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: 0 0 .8rem; }
+.rp-tarjeta {
+    padding: .6rem .75rem;
+    border: 1px solid #dbe3ef;
+    border-top: 3px solid #1e3a5f;
+    border-radius: .6rem;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .05);
+}
+.rp-tarjeta dt { margin-bottom: .15rem; color: #64748b; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.rp-tarjeta dd { margin: 0; color: #1e3a5f; font-size: 1.3rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp-tarjeta dd small { font-size: .7rem; font-weight: 600; color: #64748b; }
+.rp-merma { border-top-color: #d97706; }
+.rp-merma dd { color: #b45309; }
+.rp-merma dd::before { content: "− "; }
+.rp-neta { border-top-color: #16a34a; background: #f0fdf4; }
+.rp-neta dd { color: #166534; }
+.rp-aprov-txt { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .35rem; font-size: .76rem; color: #475569; font-weight: 600; }
+.rp-aprov-txt strong { color: #15803d; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.rp-barra { height: .7rem; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
+.rp-detalle { display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin: .7rem 0 0; padding: 0; list-style: none; }
+.rp-detalle li { padding: .2rem .6rem; border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; color: #64748b; font-size: .72rem; }
+.rp-detalle strong { color: #1e293b; font-variant-numeric: tabular-nums; }
+.rp-barra span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #16a34a, #22c55e); transition: width .25s ease; }
+@media print { .rp-barra, .rp-barra span { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .table-masiva .nombre-prod {
     max-width: 11rem;
     color: #1e3a5f;
     font-weight: 700;
 }
+/* Las fechas bajo "Saldo viejo" agregan una línea: la línea base mantiene los montos de la fila a la misma altura. */
+.table-masiva > tbody > tr > td,
+.table-masiva > tfoot > tr > td { vertical-align: baseline; }
+.table-masiva .nota-arrastre { white-space: nowrap; }
 .panel-scroll { max-height: 28rem; overflow: auto; }
 .fm-bar {
     background: #fff8e1;
@@ -760,7 +817,7 @@ body.vista-movil .topbar-clock { display: none; }
         overscroll-behavior-x: contain;
     }
     .table-responsive > .table th { white-space: nowrap; }
-    .tbl-inv .table, .tbl-prod .table, .table-masiva { min-width: 720px; }
+    .tbl-inv .table, .tbl-prod .table { min-width: 720px; }
 
     /* Productores y Proveedores: los totales largos ($917.784,48) no deben romper la tarjeta. */
     .kpi-productores > [class*="col-"] { min-width: 0; }
@@ -1040,6 +1097,43 @@ body.modo-soporte { padding-top: 48px; }
     font-weight: 600;
 }
 @media print { .soporte-banner { display: none !important; } body.modo-soporte { padding-top: 0; } }
+
+/* ---------- Bienvenida del primer ingreso del día (pages/partials/bienvenida.php) ---------- */
+.bienvenida-modal .modal-content { overflow: hidden; border: 0; border-radius: 1rem; box-shadow: 0 20px 48px rgba(15, 23, 42, .28); }
+.bienvenida-cabecera {
+    padding: 1.6rem 1.5rem 1.25rem;
+    text-align: center;
+    color: #fff;
+    background: linear-gradient(135deg, var(--navy) 0%, #1e3a8a 100%);
+}
+.bienvenida-cabecera.bienvenida-soporte { background: linear-gradient(135deg, #991b1b 0%, #b91c1c 100%); }
+.bienvenida-logo {
+    width: 64px; height: 64px; object-fit: contain;
+    margin-bottom: .75rem; padding: 4px; border-radius: .9rem; background: #fff;
+}
+.bienvenida-icono {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 64px; height: 64px; margin-bottom: .75rem;
+    border-radius: 50%; background: rgba(255, 255, 255, .16); font-size: 2rem;
+}
+.bienvenida-saludo { margin: 0; font-size: .95rem; opacity: .85; }
+.bienvenida-nombre { margin: .1rem 0 .35rem; font-size: 1.75rem; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.bienvenida-fecha { margin: 0; font-size: .82rem; opacity: .8; }
+.bienvenida-intro { margin-bottom: .75rem; color: var(--muted); text-align: center; }
+.bienvenida-datos { list-style: none; margin: 0; padding: 0; }
+.bienvenida-datos li {
+    display: flex; align-items: flex-start; gap: .65rem;
+    padding: .55rem .25rem; border-bottom: 1px solid var(--border);
+}
+.bienvenida-datos li:last-child { border-bottom: 0; }
+.bienvenida-datos i { color: var(--navy); font-size: 1.05rem; line-height: 1.4; }
+.bienvenida-aviso {
+    padding: .85rem 1rem;
+    border: 1px solid #fecaca; border-left: 4px solid #b91c1c; border-radius: .6rem;
+    background: #fef2f2; color: #7f1d1d;
+}
+.bienvenida-aviso > strong:first-child { display: block; margin-bottom: .25rem; }
+@media (prefers-reduced-motion: reduce) { .bienvenida-modal.fade .modal-dialog { transition: none; } }
 
 /* ---------- Modo offline: banner de la cola de sincronización (assets/js/offlineSync.js) ---------- */
 .adara-sync-banner {

@@ -2,9 +2,14 @@
 declare(strict_types=1);
 
 /**
- * Vista simplificada de la app Android (user agent "ADARA-App").
- * La vista web completa se puede forzar por sesión con el botón del globo.
+ * Vista simplificada de la app Android.
+ * La TWA publicada (com.adara.erp) no puede cambiar el user agent, así que además de
+ * "ADARA-App" vale la cookie adara_app=1 que marca assets/js/apk_descarga.js al detectar
+ * el modo standalone o el referrer android-app://. La vista web completa se fuerza por
+ * sesión con el botón del globo y tiene prioridad sobre la cookie.
  */
+
+const COOKIE_APP_ANDROID = 'adara_app';
 
 /**
  * Cada acción se muestra si el usuario puede ver al menos uno de sus módulos.
@@ -23,7 +28,10 @@ const ACCIONES_RAPIDAS = [
 
 function en_app_android(): bool
 {
-    return str_contains((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 'ADARA-App');
+    if (str_contains((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 'ADARA-App')) {
+        return true;
+    }
+    return ($_COOKIE[COOKIE_APP_ANDROID] ?? '') === '1';
 }
 
 function forzar_web(): bool

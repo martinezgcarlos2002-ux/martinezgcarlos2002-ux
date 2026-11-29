@@ -13,8 +13,8 @@ declare(strict_types=1);
  */
 
 if (PHP_SAPI !== 'cli') {
-    fwrite(STDERR, "Ejecuta este script por consola: php bin/test_modulo_gas.php\n");
-    exit(1);
+    http_response_code(404);
+    exit;
 }
 
 require dirname(__DIR__) . '/config/bootstrap.php';

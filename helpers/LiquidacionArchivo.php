@@ -127,7 +127,7 @@ final class LiquidacionArchivo
         $p = $doc['productor'];
         $fmt = static fn (string $f): string => (new DateTimeImmutable($f))->format('d/m/Y');
         $w = 1000;
-        $h = max(780, 360 + count($doc['entregas']) * 28 + 180);
+        $h = max(810, 360 + count($doc['entregas']) * 28 + 214);
         $img = new PngTexto($w, $h, 255, 255, 255);
         $img->rect(0, 0, $w, 132, 30, 58, 138);
         $img->rect(24, 22, 84, 84, 255, 255, 255);
@@ -176,14 +176,17 @@ final class LiquidacionArchivo
         $img->rect(24, $y, 952, 32, 238, 242, 255);
         $img->texto(36, $y + 8, 'TOTALES   ' . num($doc['litros'], 1) . ' L                    $' . num($doc['facturado_usd']), 30, 58, 138, 2);
         $y += 52;
-        $img->rect(520, $y, 456, 110, 244, 247, 252);
-        $img->texto(540, $y + 12, 'TOTAL FACTURADO', 71, 85, 105, 2);
+        $arrastre = (float) ($doc['arrastre_usd'] ?? 0);
+        $img->rect(520, $y, 456, 138, 244, 247, 252);
+        $img->texto(540, $y + 12, 'PRODUCCION', 71, 85, 105, 2);
         $img->texto(800, $y + 12, '$' . num($doc['facturado_usd']), 30, 41, 59, 2);
-        $img->texto(540, $y + 40, 'TOTAL PAGADO', 71, 85, 105, 2);
-        $img->texto(800, $y + 40, '$' . num($doc['pagado_usd']), 22, 163, 74, 2);
+        $img->texto(540, $y + 40, $arrastre < 0 ? 'A FAVOR EMPRESA' : 'SALDO ANTERIOR', 71, 85, 105, 2);
+        $img->texto(800, $y + 40, ($arrastre < 0 ? '-$' : '+$') . num(abs($arrastre)), $arrastre < 0 ? 185 : 29, $arrastre < 0 ? 28 : 78, $arrastre < 0 ? 28 : 216, 2);
+        $img->texto(540, $y + 68, 'ABONOS', 71, 85, 105, 2);
+        $img->texto(800, $y + 68, '-$' . num($doc['pagado_usd']), 22, 163, 74, 2);
         $saldo = (float) $doc['saldo_usd'];
-        $img->rect(536, $y + 68, 424, 32, $saldo > 0 ? 220 : 22, $saldo > 0 ? 38 : 163, $saldo > 0 ? 38 : 74);
-        $img->texto(552, $y + 76, 'SALDO (USD)  $' . num($doc['saldo_usd']), 255, 255, 255, 2);
+        $img->rect(536, $y + 96, 424, 32, $saldo > 0 ? 220 : 22, $saldo > 0 ? 38 : 163, $saldo > 0 ? 38 : 74);
+        $img->texto(552, $y + 104, ($saldo < 0 ? 'A FAVOR EMPRESA  -$' : 'NETO A PAGAR  $') . num(abs($saldo)), 255, 255, 255, 2);
 
         $png = $img->png();
         if (!str_starts_with($png, "\x89PNG\r\n\x1a\n")) {
@@ -395,14 +398,17 @@ final class LiquidacionArchivo
         $ops .= "BT /F2 8 Tf 380 " . ($y - 10) . " Td (" . self::pdfEsc($usd($doc['facturado_usd'])) . ") Tj ET\n";
         $y -= 50;
 
-        $ops .= "0.957 0.969 0.988 rg 300 " . ($y - 70) . " 259 80 re f\n";
-        $ops .= "0.118 0.161 0.231 rg BT /F1 9 Tf 312 " . ($y + 4) . " Td (" . self::pdfEsc('Total facturado') . ") Tj ET\n";
+        $arrastre = (float) ($doc['arrastre_usd'] ?? 0);
+        $ops .= "0.957 0.969 0.988 rg 300 " . ($y - 88) . " 259 98 re f\n";
+        $ops .= "0.118 0.161 0.231 rg BT /F1 9 Tf 312 " . ($y + 4) . " Td (" . self::pdfEsc('Producción del período') . ") Tj ET\n";
         $ops .= "BT /F2 9 Tf 460 " . ($y + 4) . " Td (" . self::pdfEsc($usd($doc['facturado_usd'])) . ") Tj ET\n";
-        $ops .= "BT /F1 9 Tf 312 " . ($y - 14) . " Td (" . self::pdfEsc('Total pagado') . ") Tj ET\n";
-        $ops .= "0.086 0.639 0.294 rg BT /F2 9 Tf 460 " . ($y - 14) . " Td (" . self::pdfEsc($usd($doc['pagado_usd'])) . ") Tj ET\n";
+        $ops .= "BT /F1 9 Tf 312 " . ($y - 14) . " Td (" . self::pdfEsc($arrastre < 0 ? 'A favor de la empresa' : 'Saldo anterior') . ") Tj ET\n";
+        $ops .= ($arrastre < 0 ? "0.725 0.110 0.110" : "0.114 0.306 0.847") . " rg BT /F2 9 Tf 460 " . ($y - 14) . " Td (" . self::pdfEsc(($arrastre > 0 ? '+' : '') . $usd($arrastre)) . ") Tj ET\n";
+        $ops .= "0.118 0.161 0.231 rg BT /F1 9 Tf 312 " . ($y - 32) . " Td (" . self::pdfEsc('Abonos y mercancía') . ") Tj ET\n";
+        $ops .= "0.086 0.639 0.294 rg BT /F2 9 Tf 460 " . ($y - 32) . " Td (" . self::pdfEsc('-' . $usd($doc['pagado_usd'])) . ") Tj ET\n";
         $saldo = (float) $doc['saldo_usd'];
-        $ops .= ($saldo > 0 ? "0.863 0.149 0.149" : ($saldo == 0.0 ? "0.086 0.639 0.294" : "0.102 0.180 0.353")) . " rg 300 " . ($y - 66) . " 259 28 re f\n";
-        $ops .= "1 1 1 rg BT /F2 11 Tf 312 " . ($y - 50) . " Td (" . self::pdfEsc('Saldo (USD)  ' . $usd($saldo)) . ") Tj ET\n";
+        $ops .= ($saldo > 0 ? "0.863 0.149 0.149" : ($saldo == 0.0 ? "0.086 0.639 0.294" : "0.102 0.180 0.353")) . " rg 300 " . ($y - 84) . " 259 28 re f\n";
+        $ops .= "1 1 1 rg BT /F2 11 Tf 312 " . ($y - 68) . " Td (" . self::pdfEsc(($saldo < 0 ? 'A favor empresa  ' : 'Neto a pagar  ') . $usd($saldo)) . ") Tj ET\n";
 
         $ops .= "0.580 0.639 0.722 rg BT /F1 8 Tf 36 40 Td (" . self::pdfEsc(marca()['nombre_empresa'] . ' · Generado por ' . APP_NAME . ' el ' . (new DateTimeImmutable($emitida))->format('d/m/Y H:i')) . ") Tj ET\n";
 
@@ -456,9 +462,11 @@ final class LiquidacionArchivo
         }
         $out[] = '--- TOTALES ---';
         $out[] = 'Total litros:     ' . num($doc['litros'], 1) . ' L';
-        $out[] = 'Facturado USD:    $' . num($doc['facturado_usd']);
-        $out[] = 'Pagado USD:       $' . num($doc['pagado_usd']);
-        $out[] = 'Saldo USD:        $' . num($doc['saldo_usd']);
+        $arrastre = (float) ($doc['arrastre_usd'] ?? 0);
+        $out[] = 'Produccion USD:   $' . num($doc['facturado_usd']);
+        $out[] = ($arrastre < 0 ? 'A favor empresa:  -$' : 'Saldo anterior:   +$') . num(abs($arrastre));
+        $out[] = 'Abonos USD:       -$' . num($doc['pagado_usd']);
+        $out[] = ((float) $doc['saldo_usd'] < 0 ? 'A favor empresa:  -$' : 'Neto a pagar:     $') . num(abs((float) $doc['saldo_usd']));
         return $out;
     }
 

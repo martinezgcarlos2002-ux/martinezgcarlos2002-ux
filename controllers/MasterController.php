@@ -620,6 +620,7 @@ final class MasterController
         $_SESSION['impersonado_por'] = $superId;
         $_SESSION['impersonado_por_nombre'] = $superNombre;
         $_SESSION['auth_at'] = time();
+        $_SESSION['bienvenida'] = 'soporte';
         audit_log('auth', 'modo_soporte', [
             'super_admin_id' => $superId,
             'super_admin' => $superNombre,
