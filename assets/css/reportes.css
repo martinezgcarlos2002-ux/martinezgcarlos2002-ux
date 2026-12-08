@@ -74,7 +74,7 @@ body.reporte { background: #f0f4fa; font-family: 'Segoe UI', system-ui, sans-ser
 .doc + .doc { page-break-before: always; break-before: page; }
 .salto-pagina { page-break-after: always; break-after: page; }
 .salto-pagina:last-child { page-break-after: auto; break-after: auto; }
-.doc-header { background-color: #1e3a8a; background: #1e3a8a; color: #fff; padding: 28px 40px 22px; }
+.doc-header { background-color: #1e3a8a; background: #1e3a8a; color: #fff; padding: 16px 28px 12px; }
 .doc-head-brand { vertical-align: middle; }
 .doc-head-meta { text-align: right; vertical-align: top; padding-left: 18px; white-space: nowrap; }
 .info-row td { padding: 0 8px 0 0; vertical-align: top; }
@@ -85,24 +85,24 @@ body.reporte { background: #f0f4fa; font-family: 'Segoe UI', system-ui, sans-ser
 .doc-title { font-size: 2.2rem; font-weight: 800; opacity: .95; letter-spacing: -.5px; }
 .doc-num { font-size: .9rem; opacity: .75; }
 .periodo-badge { display: inline-block; background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .35); border-radius: 20px; padding: 4px 16px; font-size: .8rem; margin-top: 8px; }
-.doc-body { padding: 32px 40px; }
+.doc-body { padding: 14px 28px 16px; }
 
-.info-box { background: #f4f7fc; border-radius: 10px; padding: 16px 20px; height: 100%; }
+.info-box { background: #f4f7fc; border-radius: 10px; padding: 8px 12px; height: 100%; }
 .info-box .label { font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--gris); font-weight: 600; margin-bottom: 4px; }
 .info-box .value { font-size: 1rem; font-weight: 700; color: var(--navy); }
 .info-box .sub-value { font-size: .78rem; color: var(--gris); }
 .info-box .resumen { font-size: .85rem; }
 
-.section-title { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--navy); font-weight: 700; border-bottom: 2px solid var(--navy); padding-bottom: 4px; margin: 22px 0 10px; }
-.tabla-doc { width: 100%; border-collapse: collapse; font-size: .865rem; }
-.tabla-doc thead th { background: var(--navy); color: #fff; padding: 8px 12px; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
-.tabla-doc tbody td { padding: 7px 12px; border-bottom: 1px solid var(--linea); }
+.section-title { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--navy); font-weight: 700; border-bottom: 2px solid var(--navy); padding-bottom: 2px; margin: 10px 0 4px; }
+.tabla-doc { width: 100%; border-collapse: collapse; font-size: .8rem; line-height: 1.25; }
+.tabla-doc thead th { background: var(--navy); color: #fff; padding: 3px 8px; font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+.tabla-doc tbody td { padding: 2px 8px; border-bottom: 1px solid var(--linea); }
 .tabla-doc tbody tr:nth-child(even) { background: #f8fafc; }
-.tabla-doc tfoot td { background: #eef2ff; padding: 9px 12px; font-weight: 700; color: var(--navy); }
+.tabla-doc tfoot td { background: #eef2ff; padding: 3px 8px; font-weight: 700; color: var(--navy); }
 .tabla-doc .dia { color: var(--gris); font-size: .78rem; text-transform: uppercase; }
 
 .resumen-box { background: #f4f7fc; border-radius: 10px; width: 100%; border-collapse: collapse; }
-.resumen-row td { padding: .45rem .75rem; border-bottom: 1px solid #dee2e6; font-size: .9rem; }
+.resumen-row td { padding: .22rem .55rem; border-bottom: 1px solid #dee2e6; font-size: .82rem; line-height: 1.25; }
 .resumen-row:last-child td { border-bottom: none; }
 .resumen-row.total-row { font-size: 1.05rem; font-weight: 700; color: var(--navy); }
 .pagado-verde { color: #198754; font-weight: 700; }
@@ -116,7 +116,7 @@ body.reporte { background: #f0f4fa; font-family: 'Segoe UI', system-ui, sans-ser
 
 .firma-line { border-top: 1.5px solid #b0b8c8; padding-top: 6px; margin-top: 44px; font-size: .8rem; color: var(--gris); text-align: center; }
 .firma-line small { color: #aaa; }
-.doc-footer { text-align: center; padding: 16px 40px 22px; border-top: 1px solid var(--linea); font-size: .75rem; color: #94a3b8; }
+.doc-footer { text-align: center; padding: 8px 28px 12px; border-top: 1px solid var(--linea); font-size: .72rem; color: #94a3b8; }
 .doc-footer strong { color: var(--gris); }
 
 /* Teléfono (app Android): las tablas de maquetación de la liquidación se apilan. La impresión no cambia. */
@@ -163,7 +163,9 @@ body.notaria { background: #fff; font-family: Arial, Helvetica, sans-serif; colo
     .salto-pagina { page-break-after: always; break-after: page; }
     .salto-pagina:last-child { page-break-after: auto; break-after: auto; }
     .doc { box-shadow: none; border-radius: 0; margin: 0; max-width: 100%; }
-    .doc-body, .doc-header { padding: 18px 22px; }
+    .doc-body, .doc-header { padding: 8px 14px; }
+    .section-title { margin: 6px 0 2px; }
+    .tabla-doc thead th, .tabla-doc tbody td, .tabla-doc tfoot td { padding: 1px 6px; }
     .doc-header, .tabla-doc thead th, .tabla-doc tbody tr:nth-child(even), .tabla-doc tfoot td,
     .resumen-row.saldo-row, .resumen-row.saldo-positivo, .pagado-verde, .notaria .titulo, .notaria th,
     .arrastre-empresa, .arrastre-productor {

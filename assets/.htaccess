@@ -22,4 +22,8 @@ AddType application/vnd.android.package-archive .apk
     <FilesMatch "(?i)\.(jpe?g|png|webp|gif|svg|ico)$">
         Header always set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox"
     </FilesMatch>
+    # Fondo, logo y sello de la empresa: ni el navegador ni Cloudflare se quedan con la copia anterior.
+    <If "%{REQUEST_URI} =~ m#/img/marca/|/img/fondo_empresa\.#">
+        Header always set Cache-Control "no-cache, must-revalidate"
+    </If>
 </IfModule>

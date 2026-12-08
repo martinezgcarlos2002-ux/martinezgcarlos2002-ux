@@ -59,10 +59,16 @@
       aviso('Este navegador no permite copiar solo: el texto quedó seleccionado, cópialo a mano.');
     }
 
+    function pulso(boton) {
+      if (!boton) return;
+      boton.classList.add('is-ok');
+      setTimeout(function () { boton.classList.remove('is-ok'); }, 1200);
+    }
+
     var copiar = caja.querySelector('.js-wa-copiar');
     if (copiar) {
       copiar.addEventListener('click', function () {
-        var listo = function () { aviso('Mensaje copiado. Pégalo en WhatsApp.'); };
+        var listo = function () { pulso(copiar); aviso('Mensaje copiado. Pégalo en WhatsApp.'); };
         if (navigator.clipboard && window.isSecureContext) {
           navigator.clipboard.writeText(texto()).then(listo, copiaManual);
         } else if (copiarRespaldo(area)) {
@@ -82,18 +88,27 @@
     }
   }
 
+  function leerJson(caja, clase) {
+    var el = caja.querySelector(clase);
+    if (!el || !el.textContent.trim()) return null;
+    try { return JSON.parse(el.textContent); } catch (e) { return null; }
+  }
+
   /**
-   * Imagen PNG del mismo mensaje (compartir_imagen.js). Teléfono: menú de compartir con el archivo.
-   * Computadora: copiar al portapapeles para pegar en WhatsApp Web. Sin ninguna de las dos: descargar.
+   * PNG del documento estructurado (o del texto, si no hay documento).
+   * Un solo botón de imagen: comparte en el teléfono, copia en el escritorio o descarga.
    */
   function iniciarImagen(caja, texto, aviso, area) {
-    var acciones = caja.querySelector('.js-img-acciones');
-    if (!acciones || !window.AdaraImagenTexto || !document.createElement('canvas').getContext) return;
+    var bImagen = caja.querySelector('.js-img-accion');
+    var bVer = caja.querySelector('.js-img-ver');
+    if (!bImagen || !bVer || !window.AdaraImagenTexto || !document.createElement('canvas').getContext) return;
 
     var archivo = caja.getAttribute('data-archivo') || 'documento.png';
     var logo = caja.getAttribute('data-logo') || '';
     var titulo = caja.getAttribute('data-titulo') || document.title;
-    var tactil = window.matchMedia('(pointer: coarse)').matches
+    var enApp = /(?:^|; )adara_app=1(?:;|$)/.test(document.cookie);
+    var tactil = enApp
+      || window.matchMedia('(pointer: coarse)').matches
       || window.matchMedia('(display-mode: standalone)').matches
       || window.navigator.standalone === true
       || (document.referrer || '').indexOf('android-app://com.adara.erp') === 0
@@ -104,22 +119,30 @@
         && navigator.canShare({ files: [new File([new Blob([''], { type: 'image/png' })], 'prueba.png', { type: 'image/png' })] });
     } catch (e) { puedeCompartir = false; }
     var puedeCopiar = !!(window.isSecureContext && navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof window.ClipboardItem === 'function');
+    var modo = (puedeCompartir && tactil) ? 'share' : (puedeCopiar ? 'copy' : 'download');
+    var rotulos = {
+      share: ['Compartir imagen', 'Compartir la imagen del documento'],
+      copy: ['Copiar imagen', 'Copiar la imagen del documento'],
+      download: ['Descargar imagen PNG', 'Descargar la imagen del documento']
+    };
+    bImagen.title = rotulos[modo][0];
+    bImagen.setAttribute('aria-label', rotulos[modo][1]);
+    bImagen.hidden = false;
+    bVer.hidden = false;
 
-    var bShare = acciones.querySelector('.js-img-share');
-    var bCopiar = acciones.querySelector('.js-img-copiar');
-    var bDescargar = acciones.querySelector('.js-img-descargar');
-    var bVer = acciones.querySelector('.js-img-ver');
     var preview = caja.querySelector('.js-img-preview');
-
-    bShare.hidden = !(puedeCompartir && tactil);
-    bCopiar.hidden = !(puedeCopiar && bShare.hidden);
-    bDescargar.hidden = !(bShare.hidden && bCopiar.hidden);
-    acciones.hidden = false;
-
     var imagen = null;
     var urlPreview = null;
+    function opciones() {
+      var doc = leerJson(caja, '.js-doc-json');
+      return {
+        logo: logo,
+        marca: leerJson(caja, '.js-marca-json') || {},
+        documento: doc && doc.titulo ? doc : null
+      };
+    }
     function preparar() {
-      imagen = window.AdaraImagenTexto.generar(texto(), { logo: logo });
+      imagen = window.AdaraImagenTexto.generar(texto(), opciones());
       imagen.catch(function () {});
       if (preview && !preview.hidden) mostrarPreview();
       return imagen;
@@ -134,10 +157,10 @@
         img.src = urlPreview;
         img.alt = 'Vista previa de la imagen que se enviará';
         preview.appendChild(img);
-      });
+      }, function (err) { aviso(err.message || 'No se pudo crear la imagen.'); });
     }
     function descargar() {
-      actual().then(function (blob) {
+      return actual().then(function (blob) {
         var a = document.createElement('a');
         var url = URL.createObjectURL(blob);
         a.href = url;
@@ -147,48 +170,54 @@
         a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
         aviso('Imagen descargada: adjúntala en WhatsApp.');
-      }, function (err) { aviso(err.message || 'No se pudo crear la imagen.'); });
+      });
+    }
+    function pulso() {
+      bImagen.classList.add('is-ok');
+      setTimeout(function () { bImagen.classList.remove('is-ok'); }, 1200);
     }
 
     var espera = null;
-    if (area) {
-      area.addEventListener('input', function () {
-        clearTimeout(espera);
-        imagen = null;
-        espera = setTimeout(preparar, 500);
-      });
+    function invalidar() {
+      clearTimeout(espera);
+      imagen = null;
+      espera = setTimeout(preparar, 400);
     }
+    if (area) area.addEventListener('input', invalidar);
+    caja.addEventListener('adara-doc', invalidar);
 
-    bShare.addEventListener('click', function () {
-      actual().then(function (blob) {
-        var file = new File([blob], archivo, { type: 'image/png' });
-        return navigator.share({ files: [file], title: titulo });
-      }).catch(function (err) {
-        if (err && err.name === 'AbortError') return;
-        bDescargar.hidden = false;
-        aviso('No se pudo abrir el menú de compartir. Usa "Descargar PNG".');
-      });
-    });
-
-    bCopiar.addEventListener('click', function () {
-      var item;
-      try {
-        item = new window.ClipboardItem({ 'image/png': actual() });
-      } catch (e) {
-        item = null;
+    bImagen.addEventListener('click', function () {
+      if (modo === 'share') {
+        actual().then(function (blob) {
+          var file = new File([blob], archivo, { type: 'image/png' });
+          return navigator.share({ files: [file], title: titulo });
+        }).then(function () { pulso(); }, function (err) {
+          if (err && err.name === 'AbortError') return;
+          modo = 'download';
+          bImagen.title = rotulos.download[0];
+          bImagen.setAttribute('aria-label', rotulos.download[1]);
+          descargar().catch(function (e) { aviso(e.message || 'No se pudo crear la imagen.'); });
+        });
+        return;
       }
-      var escribir = item
-        ? navigator.clipboard.write([item])
-        : actual().then(function (blob) { return navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]); });
-      escribir.then(function () {
-        aviso('Imagen copiada, pega en WhatsApp con Ctrl+V.');
-      }, function () {
-        bDescargar.hidden = false;
-        aviso('Este navegador no permite copiar imágenes. Usa "Descargar PNG".');
-      });
+      if (modo === 'copy') {
+        var item;
+        try { item = new window.ClipboardItem({ 'image/png': actual() }); } catch (e) { item = null; }
+        var escribir = item
+          ? navigator.clipboard.write([item])
+          : actual().then(function (blob) { return navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]); });
+        escribir.then(function () {
+          pulso();
+          aviso('Imagen copiada. Pégala en WhatsApp con Ctrl+V.');
+        }, function () {
+          modo = 'download';
+          bImagen.title = rotulos.download[0];
+          descargar().catch(function (e) { aviso(e.message || 'No se pudo crear la imagen.'); });
+        });
+        return;
+      }
+      descargar().then(pulso, function (err) { aviso(err.message || 'No se pudo crear la imagen.'); });
     });
-
-    bDescargar.addEventListener('click', descargar);
 
     bVer.addEventListener('click', function () {
       preview.hidden = !preview.hidden;

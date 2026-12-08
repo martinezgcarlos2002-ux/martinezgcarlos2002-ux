@@ -118,22 +118,30 @@ layout_start('Productores y Proveedores', 'productores');
       <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('productores')) ?>"><i class="bi bi-x-lg"></i> Limpiar</a>
     <?php endif; ?>
   </form>
-  <div class="d-flex flex-wrap gap-2">
-    <?php if ($puedeCrear): ?>
-    <form method="post" action="<?= e(url('productores_cerrar_semanas')) ?>" id="formCerrarSemanas" class="m-0">
-      <?= csrf_field() ?>
-      <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-lock"></i> Cerrar todas las semanas</button>
-    </form>
-    <?php endif; ?>
-    <a class="btn btn-sm btn-semanal" href="<?= e(url('productores_control_semanal')) ?>"><i class="bi bi-table"></i> Control Semanal</a>
-    <a class="btn btn-sm btn-facturas" href="<?= e(url('productores_facturas_masivas')) ?>"><i class="bi bi-files"></i> Facturas Masivas</a>
-    <button type="button" class="btn btn-sm btn-importar"><i class="bi bi-upload"></i> Importar Pagos</button>
-    <a class="btn btn-sm btn-notaria" href="<?= e(url('productores_notaria')) ?>"><i class="bi bi-journal-text"></i> Notaría</a>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
     <?php if ($puedeCrear): ?>
       <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalProductor" data-modo="nuevo">
         <i class="bi bi-plus-lg"></i> Nuevo Productor
       </button>
     <?php endif; ?>
+    <div class="menu-opciones">
+      <button type="button" class="menu-opciones-btn" aria-expanded="false" aria-haspopup="true" aria-controls="menuProductores">
+        Opciones <i class="bi bi-chevron-down" aria-hidden="true"></i>
+      </button>
+      <div class="menu-opciones-panel" id="menuProductores" hidden>
+        <div class="menu-opciones-grupo">Acciones</div>
+        <?php if ($puedeCrear): ?>
+        <form method="post" action="<?= e(url('productores_cerrar_semanas')) ?>" id="formCerrarSemanas">
+          <?= csrf_field() ?>
+          <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-lock"></i> Cerrar todas las semanas</button>
+        </form>
+        <?php endif; ?>
+        <a class="btn btn-sm btn-semanal" href="<?= e(url('productores_control_semanal')) ?>"><i class="bi bi-table"></i> Control Semanal</a>
+        <a class="btn btn-sm btn-facturas" href="<?= e(url('productores_facturas_masivas')) ?>"><i class="bi bi-files"></i> Facturas Masivas</a>
+        <button type="button" class="btn btn-sm btn-importar"><i class="bi bi-upload"></i> Importar Pagos</button>
+        <a class="btn btn-sm btn-notaria" href="<?= e(url('productores_notaria')) ?>"><i class="bi bi-journal-text"></i> Notaría</a>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -354,6 +362,7 @@ layout_start('Productores y Proveedores', 'productores');
 </div>
 <?php endif; ?>
 
+<script src="<?= e(asset_v('js/menu_opciones.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 document.getElementById('buscador-productor').addEventListener('input', function (e) {
   var inputVal = e.target.value;

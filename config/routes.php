@@ -739,6 +739,16 @@ return [
         'accion'  => 'editar',
         'POST'    => [CobranzasController::class, 'estado'],
     ],
+    'cobranzas_entregar' => [
+        'modulo'  => 'empleados',
+        'accion'  => 'editar',
+        'POST'    => [CobranzasController::class, 'entregar'],
+    ],
+    'cobranzas_entrega_anular' => [
+        'modulo'  => 'empleados',
+        'accion'  => 'anular',
+        'POST'    => [CobranzasController::class, 'anularEntrega'],
+    ],
     'rrhh_cobranzas_pdf' => [
         'modulo'  => 'empleados',
         'GET'     => [CobranzasController::class, 'pdf'],

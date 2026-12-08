@@ -469,9 +469,16 @@
       var tb = $('#tbPrioridad');
       tb.textContent = '';
       var self = this;
+      var vencido = 0;
       var filas = this.S.clientes.map(function (c) { return { c: c, r: self.resumenCliente(c.id) }; })
         .filter(function (x) { return x.r.vencidas > 0; })
         .sort(function (a, b) { return b.r.atraso - a.r.atraso || b.r.vencido - a.r.vencido; });
+      filas.forEach(function (x) { vencido += x.r.vencido; });
+      var resumen = $('#prioridadResumen');
+      if (resumen) {
+        resumen.textContent = filas.length + (filas.length === 1 ? ' cliente en mora' : ' clientes en mora')
+          + ' · ' + this.money(vencido) + ' vencido';
+      }
       filas.forEach(function (x) {
         tb.appendChild(self.h('tr', {}, [
           self.h('td', { class: 'fw-semibold' }, [self.h('a', { href: '#', class: 'link-dark text-decoration-none', onclick: function (e) { e.preventDefault(); self.abrirCliente(x.c.id); } }, [x.c.nombre])]),
@@ -1284,6 +1291,15 @@
       }
 
       /* Lista: #formBuscar, #qClientes, #btnLimpiar, #pillsEstado, #btnVolver */
+      var btnPrioridad = $('#btnPrioridad');
+      var panelPrioridad = $('#panelPrioridad');
+      if (btnPrioridad && panelPrioridad) {
+        btnPrioridad.addEventListener('click', function () {
+          var abierto = btnPrioridad.getAttribute('aria-expanded') === 'true';
+          btnPrioridad.setAttribute('aria-expanded', abierto ? 'false' : 'true');
+          panelPrioridad.hidden = abierto;
+        });
+      }
       $('#formBuscar').addEventListener('submit', function (e) { e.preventDefault(); self.ui.q = $('#qClientes').value.trim(); self.renderClientes(); });
       $('#qClientes').addEventListener('input', function () { self.ui.q = this.value.trim(); self.renderClientes(); });
       $('#btnLimpiar').addEventListener('click', function () { $('#qClientes').value = ''; self.ui.q = ''; self.setEstado(''); });

@@ -40,7 +40,8 @@ $cli = $cliente ?? ['nombre' => $factura['cliente'], 'documento' => '', 'telefon
     Compartir::factura($factura, $cli, $renglones),
     Compartir::telefono((string) ($cli['telefono'] ?? '')),
     (string) $cli['nombre'],
-    'Factura ' . $factura['numero']
+    'Factura ' . $factura['numero'],
+    Compartir::documentoFactura($factura, $cli, $renglones, $pagos, $observaciones)
 ) ?>
 
 <section class="hoja">

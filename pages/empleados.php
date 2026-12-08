@@ -129,35 +129,48 @@ layout_start('Recursos Humanos', 'empleados');
         <?php if ($editarNomina && empty($filtroDeuda)): ?>
         <button type="submit" form="formNomina" class="btn btn-sm btn-primary"><i class="bi bi-save"></i> Guardar cambios</button>
         <?php endif; ?>
-        <?php if ($esAdmin && $editarNomina && empty($filtroDeuda) && $nomina['filas'] !== []): ?>
-        <button type="submit" form="formNomina" formaction="<?= e(url('nomina_cerrar')) ?>" class="btn btn-sm btn-success"
-                data-confirmar="¿Cerrar la nómina de esta semana? Los montos y los días libres de la semana quedarán congelados.">
-          <i class="bi bi-lock"></i> Cerrar nómina
-        </button>
-        <?php endif; ?>
-        <?php if ($esAdmin && empty($filtroDeuda) && in_array($nomina['estado'], ['cerrada', 'mixta'], true)): ?>
-        <form method="post" action="<?= e(url('nomina_pagar')) ?>" class="m-0">
-          <?= csrf_field() ?>
-          <input type="hidden" name="semana" value="<?= e($nomina['inicio']) ?>">
-          <button type="submit" class="btn btn-sm btn-success" data-confirmar="¿Pagar la nómina de esta semana? Se marcará como pagada y el neto de cada empleado quedará como egreso en Finanzas.">
-            <i class="bi bi-cash-coin"></i> Pagar semana de nómina
+        <div class="menu-opciones">
+          <button type="button" class="menu-opciones-btn" aria-expanded="false" aria-haspopup="true" aria-controls="menuNomina">
+            Opciones <i class="bi bi-chevron-down" aria-hidden="true"></i>
           </button>
-        </form>
-        <?php endif; ?>
-        <?php if ($esAdmin && empty($filtroDeuda) && in_array($nomina['estado'], ['cerrada', 'mixta'], true)): ?>
-        <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#modalReabrir">
-          <i class="bi bi-unlock"></i> Reabrir nómina
-        </button>
-        <?php endif; ?>
-        <a class="btn btn-sm btn-outline-secondary btn-descarga" href="<?= e(url('nomina_excel', ['semana' => $nomina['inicio']])) ?>">
-          <i class="bi bi-file-earmark-excel"></i> Excel completo
-        </a>
-        <a class="btn btn-sm btn-outline-danger" href="<?= e(url('nomina_pdf', ['semana' => $nomina['inicio']])) ?>">
-          <i class="bi bi-file-earmark-pdf"></i> PDF nómina
-        </a>
-        <a class="btn btn-sm btn-notaria" href="<?= e(url('rrhh_notaria', ['semana' => $nomina['inicio']])) ?>">
-          🖨️ Imprimir Notaría
-        </a>
+          <div class="menu-opciones-panel" id="menuNomina" hidden>
+            <?php
+              $puedeCerrarNomina = $esAdmin && $editarNomina && empty($filtroDeuda) && $nomina['filas'] !== [];
+              $puedePagarNomina = $esAdmin && empty($filtroDeuda) && in_array($nomina['estado'], ['cerrada', 'mixta'], true);
+            ?>
+            <?php if ($puedeCerrarNomina || $puedePagarNomina): ?>
+            <div class="menu-opciones-grupo">Acciones</div>
+            <?php endif; ?>
+            <?php if ($puedeCerrarNomina): ?>
+            <button type="submit" form="formNomina" formaction="<?= e(url('nomina_cerrar')) ?>" class="btn btn-sm btn-success"
+                    data-confirmar="¿Cerrar la nómina de esta semana? Los montos y los días libres de la semana quedarán congelados.">
+              <i class="bi bi-lock"></i> Cerrar nómina
+            </button>
+            <?php endif; ?>
+            <?php if ($puedePagarNomina): ?>
+            <form method="post" action="<?= e(url('nomina_pagar')) ?>">
+              <?= csrf_field() ?>
+              <input type="hidden" name="semana" value="<?= e($nomina['inicio']) ?>">
+              <button type="submit" class="btn btn-sm btn-success" data-confirmar="¿Pagar la nómina de esta semana? Se marcará como pagada y el neto de cada empleado quedará como egreso en Finanzas.">
+                <i class="bi bi-cash-coin"></i> Pagar semana de nómina
+              </button>
+            </form>
+            <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#modalReabrir">
+              <i class="bi bi-unlock"></i> Reabrir nómina
+            </button>
+            <?php endif; ?>
+            <div class="menu-opciones-grupo">Exportar</div>
+            <a class="btn btn-sm btn-outline-secondary btn-descarga" href="<?= e(url('nomina_excel', ['semana' => $nomina['inicio']])) ?>">
+              <i class="bi bi-file-earmark-excel"></i> Excel completo
+            </a>
+            <a class="btn btn-sm btn-outline-danger" href="<?= e(url('nomina_pdf', ['semana' => $nomina['inicio']])) ?>">
+              <i class="bi bi-file-earmark-pdf"></i> PDF nómina
+            </a>
+            <a class="btn btn-sm btn-notaria" href="<?= e(url('rrhh_notaria', ['semana' => $nomina['inicio']])) ?>">
+              <i class="bi bi-printer"></i> Imprimir Notaría
+            </a>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -766,24 +779,47 @@ layout_start('Recursos Humanos', 'empleados');
   </div>
 
   <!-- Cobranzas a terceros -->
+  <?php
+    $filtrosCobro = $filtrosCobro ?? ['estado' => $estadoCobranza ?? null, 'semana' => null, 'tercero' => null, 'entrega' => null, 'q' => ''];
+    $resumenCobro = $resumenCobro ?? [];
+    $semanasCobro = $semanasCobro ?? [];
+    $tercerosCobro = $tercerosCobro ?? [];
+    $tasaCobro = $nomina['tasa'] ?? null;
+    $qRendicion = static function (array $extra = []) use ($filtrosCobro): array {
+        $base = ['tab' => 'cobranzas'];
+        foreach (['estado', 'semana', 'tercero', 'entrega', 'q'] as $k) {
+            if (($filtrosCobro[$k] ?? null) !== null && $filtrosCobro[$k] !== '') {
+                $base[$k] = $filtrosCobro[$k];
+            }
+        }
+        return $base + $extra;
+    };
+  ?>
   <div class="tab-pane fade<?= $tab === 'cobranzas' ? ' show active' : '' ?>" id="pane-cobranzas" role="tabpanel" aria-labelledby="tab-cobranzas" tabindex="0">
     <div class="row g-3 mb-3">
-      <div class="col-sm-6 col-xl-3">
-        <div class="card h-100 text-center"><div class="card-body py-3">
+      <div class="col-md-4">
+        <div class="card h-100 border-start border-4 border-warning"><div class="card-body py-3">
+          <div class="text-muted small">Por cobrar a empleados ($)</div>
           <div class="kpi-num kpi-deuda"><?= e($usd($totalesCobro['por_cobrar'] ?? $totalesCobro['pendiente'])) ?></div>
-          <div class="text-muted small">Total por cobrar ($)</div>
+          <div class="small text-muted">Saldo pendiente de descontar</div>
         </div></div>
       </div>
-      <div class="col-sm-6 col-xl-3">
-        <div class="card h-100 text-center"><div class="card-body py-3">
-          <div class="kpi-num kpi-ok"><?= e($usd($totalesCobro['cobrado_historico'] ?? $totalesCobro['descontado'])) ?></div>
-          <div class="text-muted small">Total cobrado histórico ($)</div>
+      <div class="col-md-4">
+        <div class="card h-100 border-start border-4 border-danger"><div class="card-body py-3">
+          <div class="text-muted small">Recaudado por entregar a terceros ($)</div>
+          <div class="kpi-num kpi-deuda"><?= e($usd($totalesCobro['por_entregar'] ?? 0)) ?></div>
+          <div class="small text-muted">Ya descontado y aún no pagado al tercero</div>
         </div></div>
       </div>
-      <div class="col-xl-6 d-flex align-items-center">
-        <p class="text-muted small mb-0">Deudas de empleados con bodegas externas u otros terceros. Se registran aparte y no se restan del neto de la nómina oficial.</p>
+      <div class="col-md-4">
+        <div class="card h-100 border-start border-4 border-success"><div class="card-body py-3">
+          <div class="text-muted small">Entregado a terceros ($)</div>
+          <div class="kpi-num kpi-ok"><?= e($usd($totalesCobro['entregado'] ?? 0)) ?></div>
+          <div class="small text-muted">Recaudado histórico <?= e($usd($totalesCobro['cobrado_historico'] ?? $totalesCobro['descontado'])) ?></div>
+        </div></div>
       </div>
     </div>
+    <p class="text-muted small">Las cobranzas y sus entregas no modifican la caja ni el neto oficial de la nómina. El pago al tercero solo queda registrado aquí.</p>
 
     <?php if ($puedeCrear): ?>
     <form method="post" action="<?= e(url('cobranzas_nueva')) ?>" class="card mb-3" id="formCobranza" data-tasa="<?= e($nomina['tasa'] ?? '0') ?>">
@@ -842,18 +878,107 @@ layout_start('Recursos Humanos', 'empleados');
     </form>
     <?php endif; ?>
 
-    <div class="d-flex flex-wrap gap-2 mb-2">
-      <?php foreach (['' => 'Todas'] + CobranzaTercero::ESTADOS as $clave => $etiqueta): ?>
-        <a class="btn btn-sm <?= ($estadoCobranza ?? '') === $clave ? 'btn-secondary' : 'btn-outline-secondary' ?>"
-           href="<?= e(url('empleados', ['tab' => 'cobranzas'] + ($clave !== '' ? ['estado' => $clave] : []))) ?>"><?= e($etiqueta) ?></a>
-      <?php endforeach; ?>
-      <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('empleados', ['tab' => 'cobranzas'])) ?>">
-        <i class="bi bi-x-lg"></i> Limpiar filtro
-      </a>
-      <a class="btn btn-sm btn-outline-danger" href="<?= e(url('rrhh_cobranzas_pdf')) ?>">
-        <i class="bi bi-file-earmark-pdf"></i> Reporte PDF
-      </a>
-    </div>
+    <details class="card mb-3" open>
+      <summary class="card-header bg-white" style="cursor:pointer">Resumen semanal por tercero</summary>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr class="small text-uppercase text-muted">
+            <th>Semana</th><th>Tercero</th><th class="text-end">Registros</th><th class="text-end">Pendiente</th><th class="text-end">Descontado</th><th>Entrega</th><th></th>
+          </tr></thead>
+          <tbody>
+          <?php if ($resumenCobro === []): ?>
+            <tr><td colspan="7" class="text-center text-muted py-3">No hay cobranzas con semana de descuento.</td></tr>
+          <?php endif; ?>
+          <?php foreach ($resumenCobro as $g):
+              $entregadoGrupo = (float) $g['por_entregar'] <= 0 && $g['entrega_id'] !== null && (float) $g['descontado'] > 0;
+              $bsGrupo = (float) $g['descontado_bs'] > 0
+                  ? (float) $g['descontado_bs']
+                  : ($tasaCobro !== null ? (float) $g['descontado'] * (float) $tasaCobro : null);
+          ?>
+            <tr>
+              <td class="text-nowrap"><?= e($fmtFecha((string) $g['semana_descuento'])) ?></td>
+              <td class="fw-semibold"><?= e((string) $g['acreedor']) ?></td>
+              <td class="text-end"><?= (int) $g['registros'] ?> <span class="text-muted">/ <?= (int) $g['empleados'] ?></span></td>
+              <td class="text-end"><?= e($usd($g['pendiente'])) ?></td>
+              <td class="text-end"><?= e($usd($g['descontado'])) ?><?php if ($bsGrupo !== null): ?><span class="d-block small text-muted">Bs <?= e(num($bsGrupo)) ?></span><?php endif; ?></td>
+              <td class="small">
+                <?php if ($entregadoGrupo): ?>
+                  <span class="badge text-bg-success">Entregado el <?= e($fmtFecha((string) $g['fecha_entrega'])) ?><?= ($g['referencia'] ?? '') !== '' && $g['referencia'] !== null ? ' · Ref. ' . e((string) $g['referencia']) : '' ?></span>
+                <?php elseif ((float) $g['descontado'] > 0): ?>
+                  <span class="badge text-bg-warning">Por entregar</span>
+                <?php else: ?>
+                  <span class="text-muted">Sin descontar</span>
+                <?php endif; ?>
+              </td>
+              <td class="text-nowrap text-end">
+                <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('empleados', ['tab' => 'cobranzas', 'semana' => $g['semana_descuento'], 'tercero' => $g['acreedor']])) ?>">Ver detalle</a>
+                <?php if ($puedeEditar && (float) $g['por_entregar'] > 0): ?>
+                <button type="button" class="btn btn-sm btn-outline-primary js-abrir-entrega" data-bs-toggle="modal" data-bs-target="#modalEntrega"
+                        data-tercero="<?= e((string) $g['acreedor']) ?>" data-semana="<?= e((string) $g['semana_descuento']) ?>"
+                        data-resumen="<?= e($g['acreedor'] . ' · semana ' . $fmtFecha((string) $g['semana_descuento']) . ' · ' . $usd($g['por_entregar'])) ?>">Entregar</button>
+                <?php endif; ?>
+                <?php if ($puedeEditar && $entregadoGrupo): ?>
+                <form method="post" action="<?= e(url('cobranzas_entrega_anular')) ?>" class="d-inline">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="id" value="<?= (int) $g['entrega_id'] ?>">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" data-confirmar="¿Anular la entrega a <?= e((string) $g['acreedor']) ?> de la semana <?= e($fmtFecha((string) $g['semana_descuento'])) ?>? Las cobranzas vuelven a Por entregar.">Anular entrega</button>
+                </form>
+                <?php endif; ?>
+                <a class="btn btn-sm btn-outline-danger" href="<?= e(url('rrhh_cobranzas_pdf', ['semana' => $g['semana_descuento'], 'tercero' => $g['acreedor']])) ?>"><i class="bi bi-share"></i> Rendición</a>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <form class="d-flex flex-wrap gap-2 mb-2 align-items-end" method="get" action="<?= e(base_path() . 'index.php') ?>">
+      <input type="hidden" name="p" value="empleados">
+      <input type="hidden" name="tab" value="cobranzas">
+      <div>
+        <label class="form-label small mb-0" for="filSemana">Semana</label>
+        <select class="form-select form-select-sm" id="filSemana" name="semana">
+          <option value="">Todas</option>
+          <?php foreach ($semanasCobro as $sem): ?>
+            <option value="<?= e((string) $sem) ?>"<?= ($filtrosCobro['semana'] ?? '') === (string) $sem ? ' selected' : '' ?>><?= e($fmtFecha((string) $sem)) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div>
+        <label class="form-label small mb-0" for="filTercero">Tercero</label>
+        <select class="form-select form-select-sm" id="filTercero" name="tercero">
+          <option value="">Todos</option>
+          <?php foreach ($tercerosCobro as $ter): ?>
+            <option value="<?= e((string) $ter) ?>"<?= ($filtrosCobro['tercero'] ?? '') === (string) $ter ? ' selected' : '' ?>><?= e((string) $ter) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div>
+        <label class="form-label small mb-0" for="filEstado">Cobro</label>
+        <select class="form-select form-select-sm" id="filEstado" name="estado">
+          <option value="">Todas</option>
+          <?php foreach (CobranzaTercero::ESTADOS as $clave => $etiqueta): ?>
+            <option value="<?= e($clave) ?>"<?= ($filtrosCobro['estado'] ?? '') === $clave ? ' selected' : '' ?>><?= e($etiqueta) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div>
+        <label class="form-label small mb-0" for="filEntrega">Entrega</label>
+        <select class="form-select form-select-sm" id="filEntrega" name="entrega">
+          <option value="">Todas</option>
+          <option value="por_entregar"<?= ($filtrosCobro['entrega'] ?? '') === 'por_entregar' ? ' selected' : '' ?>>Por entregar</option>
+          <option value="entregado"<?= ($filtrosCobro['entrega'] ?? '') === 'entregado' ? ' selected' : '' ?>>Entregado</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label small mb-0" for="filQ">Empleado</label>
+        <input class="form-control form-control-sm" id="filQ" name="q" value="<?= e((string) ($filtrosCobro['q'] ?? '')) ?>" placeholder="Nombre o cédula" maxlength="80">
+      </div>
+      <button type="submit" class="btn btn-sm btn-outline-primary">Filtrar</button>
+      <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('empleados', ['tab' => 'cobranzas'])) ?>"><i class="bi bi-x-lg"></i> Limpiar</a>
+      <a class="btn btn-sm btn-outline-danger" href="<?= e(url('rrhh_cobranzas_pdf', $qRendicion([]))) ?>"><i class="bi bi-file-earmark-pdf"></i> Rendición PDF</a>
+    </form>
     <div class="card">
       <div class="table-responsive">
         <table class="table table-hover table-sm align-middle mb-0">
@@ -865,13 +990,14 @@ layout_start('Recursos Humanos', 'empleados');
               <th>Concepto de deuda</th>
               <th class="text-end">Monto USD</th>
               <th>Estado</th>
+              <th>Entrega al tercero</th>
               <th>Semana de descuento</th>
               <th>Acción</th>
             </tr>
           </thead>
           <tbody>
           <?php if ($cobranzas === []): ?>
-            <tr><td colspan="8" class="text-center text-muted py-4">Sin cobranzas registradas.</td></tr>
+            <tr><td colspan="9" class="text-center text-muted py-4">Sin cobranzas registradas.</td></tr>
           <?php endif; ?>
           <?php foreach ($cobranzas as $c):
               $badge = ['pendiente' => 'text-bg-warning', 'descontado' => 'text-bg-success', 'anulado' => 'text-bg-secondary'][$c['estado']];
@@ -888,6 +1014,15 @@ layout_start('Recursos Humanos', 'empleados');
                 <?php endif; ?>
               </td>
               <td><span class="badge <?= e($badge) ?>"><?= e(CobranzaTercero::ESTADOS[$c['estado']]) ?></span></td>
+              <td class="small">
+                <?php if ($c['estado'] === 'descontado' && ($c['entrega_estado'] ?? '') === 'activa'): ?>
+                  <span class="badge text-bg-success">Entregado <?= e($fmtFecha((string) $c['fecha_entrega'])) ?><?= ($c['entrega_referencia'] ?? '') !== '' && $c['entrega_referencia'] !== null ? ' · Ref. ' . e((string) $c['entrega_referencia']) : '' ?></span>
+                <?php elseif ($c['estado'] === 'descontado'): ?>
+                  <span class="badge text-bg-warning">Por entregar</span>
+                <?php else: ?>
+                  <span class="text-muted">—</span>
+                <?php endif; ?>
+              </td>
               <td class="text-nowrap small"><?= $c['semana_descuento'] !== null ? e($fmtFecha((string) $c['semana_descuento'])) : '<span class="text-muted">—</span>' ?></td>
               <td class="text-nowrap">
                 <?php if ($puedeEditar && $c['estado'] !== 'anulado'): ?>
@@ -909,6 +1044,39 @@ layout_start('Recursos Humanos', 'empleados');
         </table>
       </div>
     </div>
+
+    <?php if ($puedeEditar): ?>
+    <div class="modal fade" id="modalEntrega" tabindex="-1" aria-labelledby="tituloEntrega" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="post" action="<?= e(url('cobranzas_entregar')) ?>" id="formEntrega">
+          <?= csrf_field() ?>
+          <input type="hidden" name="tercero" id="entTercero">
+          <input type="hidden" name="semana" id="entSemana">
+          <div class="modal-header">
+            <h5 class="modal-title" id="tituloEntrega">Entregar al tercero</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body row g-2">
+            <div class="col-12"><p class="small mb-0" id="entResumen">Se liquidan las cobranzas descontadas de esa semana que aún no se han entregado.</p></div>
+            <div class="col-md-6"><label class="form-label" for="entFecha">Fecha</label><input class="form-control form-control-sm" type="date" id="entFecha" name="fecha" required max="<?= e($hoyIso) ?>" value="<?= e($hoyIso) ?>"></div>
+            <div class="col-md-6"><label class="form-label" for="entMetodo">Método</label>
+              <select class="form-select form-select-sm" id="entMetodo" name="metodo_pago" required>
+                <?php foreach (CobranzaTercero::METODOS_ENTREGA as $clave => $etiqueta): ?>
+                  <option value="<?= e($clave) ?>"><?= e($etiqueta) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div class="col-12"><label class="form-label" for="entRef">Referencia</label><input class="form-control form-control-sm" id="entRef" name="referencia" maxlength="60"></div>
+            <div class="col-12"><label class="form-label" for="entObs">Observación</label><input class="form-control form-control-sm" id="entObs" name="observacion" maxlength="255"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary btn-sm">Registrar entrega</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <?php endif; ?>
   </div>
 </div>
 
@@ -1128,6 +1296,7 @@ layout_start('Recursos Humanos', 'empleados');
   </div>
 </div>
 
+<script src="<?= e(asset_v('js/menu_opciones.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
 <script src="<?= e(asset_v('js/rrhh.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
 <style>
   .rh-dia-justificado { background: #dbeafe; color: #1d4ed8; font-weight: 700; }

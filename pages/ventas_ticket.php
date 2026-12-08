@@ -33,7 +33,13 @@ $fecha = (new DateTimeImmutable((string) $v['fecha']))->format('d/m/Y H:i');
   <a class="btn-adara-volver js-btn-volver" href="<?= e(url('ventas_nueva')) ?>"><i class="bi bi-arrow-left"></i> Volver</a>
   <button type="button" class="btn-adara-print" id="btnImprimir"><i class="bi bi-printer-fill"></i> Imprimir / Guardar PDF</button>
 </div>
-<?= Compartir::barra(Compartir::ticket($v, $cliente, $metodo), '', $cliente, 'Venta ' . $v['numero']) ?>
+<?= Compartir::barra(
+    Compartir::ticket($v, $cliente, $metodo),
+    '',
+    $cliente,
+    'Venta ' . $v['numero'],
+    Compartir::documentoTicket($v, $cliente, $metodo)
+) ?>
 <div class="ticket">
   <div class="ticket-head">
     <?php if ($logo !== ''): ?>

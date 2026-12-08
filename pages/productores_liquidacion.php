@@ -51,7 +51,8 @@ $volver = count($documentos) === 1
     Compartir::liquidacion($documentos[0], $desde, $hasta, $tasa),
     Compartir::telefono((string) ($prodWa['telefono'] ?? '')),
     (string) $prodWa['nombre'],
-    'Liquidación ' . $prodWa['nombre']
+    'Liquidación ' . $prodWa['nombre'],
+    Compartir::documentoLiquidacion($documentos[0], $desde, $hasta, $tasa, $emitida)
 ) ?>
 <?php endif; ?>
 

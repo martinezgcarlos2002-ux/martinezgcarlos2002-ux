@@ -7,6 +7,7 @@
  * Estrategias:
  *   - Navegaciones (HTML de index.php):  Network First con timeout → caché de páginas → offline.html.
  *   - Assets propios versionados (?v=…) y CDN con versión en la ruta: Cache First (son inmutables).
+ *   - Imágenes de marca (assets/img/marca/ y fondo_empresa.jpg): siempre a la red, sin caché previa.
  *   - Assets propios sin versión: Network First → caché.
  *   - POST/PUT/DELETE y fetch JSON: nunca se interceptan; la cola de offlineSync.js se encarga.
  *
@@ -19,7 +20,7 @@
  */
 'use strict';
 
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const CACHE_PREFIX = 'adara-';
 const CACHE_ESTATICO = `${CACHE_PREFIX}estatico-${CACHE_VERSION}`;
 const CACHE_PAGINAS = `${CACHE_PREFIX}paginas-${CACHE_VERSION}`;
@@ -48,6 +49,7 @@ const PRECACHE_LOCAL = [
   'assets/js/apk_descarga.js',
   'assets/js/compartir.js',
   'assets/js/compartir_imagen.js',
+  'assets/js/menu_opciones.js',
   'assets/js/bienvenida.js',
   'assets/js/pago_unificado.js',
   'assets/css/compartir.css',
@@ -61,7 +63,7 @@ const PRECACHE_LOCAL = [
 ].map((ruta) => new URL(ruta, BASE).href);
 
 /** Valores de ?p= que nunca se guardan: sesión, binarios y descargas. */
-const RUTAS_SIN_CACHE = /^(login|logout|master\w*)$|_pdf(_|$)|pdf_|imprimir|descargar|export|plantilla|respaldo/;
+const RUTAS_SIN_CACHE = /^(login|logout|olvide_clave|nueva_clave|master\w*)$|_pdf(_|$)|pdf_|imprimir|descargar|export|plantilla|respaldo/;
 
 /* =====================================================================
  * Ciclo de vida
@@ -154,6 +156,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (mismoOrigen && esImagenDeMarca(url)) {
+    event.respondWith(imagenMarcaAlDia(req));
+    return;
+  }
+
   if (mismoOrigen && url.pathname.startsWith(`${BASE.pathname}assets/`)) {
     event.respondWith(url.searchParams.has('v') ? cacheFirst(req) : networkFirstAsset(req));
   }
@@ -239,6 +246,28 @@ async function buscarPagina(urlTexto) {
   const base = new URL(url.pathname, url.origin);
   base.searchParams.set('p', p);
   return cache.match(base.href);
+}
+
+/** Logo, sello y fondo subidos: la URL cambia, y ninguna copia vieja puede responder antes que la red. */
+function esImagenDeMarca(url) {
+  return /\/assets\/img\/marca\//.test(url.pathname)
+    || /\/assets\/img\/fondo_empresa\.[a-z0-9]+$/i.test(url.pathname);
+}
+
+async function imagenMarcaAlDia(req) {
+  try {
+    const res = await fetch(new Request(req, { cache: 'no-store' }));
+    if (res.ok) {
+      const cache = await caches.open(CACHE_ESTATICO);
+      await cache.put(req, res.clone());
+    }
+    return res;
+  } catch (e) {
+    const cache = await caches.open(CACHE_ESTATICO);
+    const local = await cache.match(req);
+    if (local) return local;
+    throw e;
+  }
 }
 
 async function cacheFirst(req) {

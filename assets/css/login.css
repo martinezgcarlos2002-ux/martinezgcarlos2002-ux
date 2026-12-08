@@ -2,7 +2,8 @@ html, body { height: 100%; margin: 0; }
 body.login-page {
   display: flex; align-items: center; justify-content: center;
   min-height: 100vh; padding: 1rem;
-  background-image: url('../img/fondo_empresa.jpg');
+  background-color: #0b1f33;
+  background-image: var(--fondo-login, none);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;

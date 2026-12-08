@@ -1,47 +1,55 @@
-/* Barra "Compartir por WhatsApp" de los documentos imprimibles. No depende de Bootstrap. */
+/* Barra de compartir: una fila de botones cuadrados, solo íconos. No depende de Bootstrap. */
 .compartir-wa {
   box-sizing: border-box;
   max-width: 860px;
   margin: 0 auto 14px;
-  padding: 10px 14px;
+  padding: 10px 12px;
   background: #fff;
-  border: 1px solid #d1fae5;
-  border-left: 4px solid #25d366;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(15, 23, 42, .06);
   font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: .875rem;
   color: #1e293b;
 }
-.compartir-wa-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.compartir-wa-acciones {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+}
 .btn-wa,
 .btn-wa-sec {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 7px 14px;
-  border-radius: 8px;
+  justify-content: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 10px;
   font: inherit;
-  font-weight: 600;
-  line-height: 1.2;
+  line-height: 1;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color .15s ease, border-color .15s ease;
+  transition: background-color .15s ease, border-color .15s ease, transform .12s ease;
 }
+.btn-wa .bi,
+.btn-wa-sec .bi { font-size: 1.15rem; pointer-events: none; }
 .btn-wa { background: #1fa855; border: 1px solid #178f47; color: #fff; }
 .btn-wa:hover, .btn-wa:focus-visible { background: #178f47; color: #fff; }
 .btn-wa-sec { background: #f8fafc; border: 1px solid #cbd5e1; color: #1e293b; }
 .btn-wa-sec:hover, .btn-wa-sec:focus-visible { background: #e2e8f0; color: #0f172a; }
 .btn-wa:focus-visible, .btn-wa-sec:focus-visible { outline: 3px solid rgba(31, 168, 85, .35); outline-offset: 1px; }
+.btn-wa.is-ok, .btn-wa-sec.is-ok { background: #dcfce7; border-color: #16a34a; color: #15803d; }
 .btn-wa-sec[hidden], .btn-wa[hidden], .compartir-wa-acciones[hidden], .compartir-wa-preview[hidden] { display: none; }
-.compartir-wa-imagen { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d1fae5; }
-.compartir-wa-etiqueta { color: #475569; font-weight: 600; font-size: .82rem; }
 .compartir-wa-estado:empty { display: none; }
-.compartir-wa > .compartir-wa-estado { display: block; margin-top: 6px; }
+.compartir-wa > .compartir-wa-estado { display: block; margin-top: 6px; min-height: 0; }
 .compartir-wa-preview { margin-top: 10px; text-align: center; }
 .compartir-wa-preview img { max-width: 100%; max-height: 70vh; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 16px rgba(15, 23, 42, .1); }
-.compartir-wa-estado { color: #15803d; font-weight: 600; }
+.compartir-wa-estado { color: #15803d; font-weight: 600; font-size: .8rem; }
 .compartir-wa-vista { margin-top: 8px; }
 .compartir-wa-vista summary { cursor: pointer; color: #475569; font-size: .8rem; }
 .compartir-wa-vista textarea {
@@ -62,13 +70,11 @@
   margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important;
 }
 
-/* Ticket POS (80 mm): la barra ocupa el ancho de la pantalla, no el del ticket. */
 body.ticket-pos .compartir-wa { margin: 0 12px 12px; }
 
 @media (max-width: 576px) {
   .compartir-wa { margin-left: 8px; margin-right: 8px; padding: 10px; }
-  .btn-wa { flex: 1 1 100%; justify-content: center; }
-  .btn-wa-sec { flex: 1 1 calc(50% - 4px); justify-content: center; }
+  .btn-wa, .btn-wa-sec { flex: 0 0 40px; width: 40px; }
 }
 
 @media print {

@@ -510,6 +510,48 @@ body.sidebar-abierto .sidebar-overlay { display: block; }
 .btn-notaria { background: #1e3a5f; border-color: #1e3a5f; color: #fff; }
 .btn-notaria:hover,
 .btn-notaria:focus { background: #16304f; border-color: #16304f; color: #fff; }
+
+/* Menú compacto de acciones. El panel se posiciona sobre la página y no estira los botones. */
+.menu-opciones { position: relative; display: inline-flex; flex: 0 0 auto; }
+.menu-opciones-btn {
+  display: inline-flex; align-items: center; gap: .35rem;
+  width: auto; min-height: 31px; padding: .25rem .7rem;
+  border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b;
+  font-size: .8125rem; font-weight: 600; line-height: 1.2; cursor: pointer;
+}
+.menu-opciones-btn:hover, .menu-opciones-btn:focus-visible { background: #f8fafc; border-color: #94a3b8; }
+.menu-opciones-btn:focus-visible { outline: 3px solid rgba(30, 58, 95, .28); outline-offset: 1px; }
+.menu-opciones-btn .bi-chevron-down { font-size: .7rem; transition: transform .15s ease; }
+.menu-opciones-btn[aria-expanded="true"] .bi-chevron-down { transform: rotate(180deg); }
+.menu-opciones-panel {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 40;
+  min-width: 15.5rem; max-width: calc(100vw - 1.5rem); max-height: 70vh; overflow: auto;
+  padding: .35rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, .16);
+}
+.menu-opciones-panel[hidden] { display: none; }
+.menu-opciones-grupo {
+  margin: .35rem .45rem .15rem; color: #64748b; font-size: .68rem; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase;
+}
+.menu-opciones-panel > .menu-opciones-grupo:first-child { margin-top: .15rem; }
+.menu-opciones-panel a,
+.menu-opciones-panel button,
+.menu-opciones-panel .btn {
+  display: flex; align-items: center; gap: .45rem; width: 100%;
+  margin: 0; padding: .4rem .55rem; border: 0; border-radius: 8px;
+  background: transparent; color: #1e293b; font-size: .84rem; font-weight: 600;
+  line-height: 1.25; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.menu-opciones-panel a:hover,
+.menu-opciones-panel button:hover,
+.menu-opciones-panel a:focus-visible,
+.menu-opciones-panel button:focus-visible { background: #f1f5f9; color: #0f172a; }
+.menu-opciones-panel form { margin: 0; }
+@media (max-width: 576px) {
+  .menu-opciones-btn, .menu-opciones { width: auto; flex: 0 0 auto; }
+  .menu-opciones-panel { right: 0; left: auto; }
+}
 .btn-proveedor { background: #1565c0; border-color: #1565c0; color: #fff; }
 .btn-proveedor:hover,
 .btn-proveedor:focus { background: #0d47a1; border-color: #0d47a1; color: #fff; }
@@ -631,6 +673,10 @@ body.sidebar-abierto .sidebar-overlay { display: block; }
 .table-masiva > tbody > tr > td,
 .table-masiva > tfoot > tr > td { vertical-align: baseline; }
 .table-masiva .nota-arrastre { white-space: nowrap; }
+.table-masiva .nota-ciclo { white-space: normal; color: #64748b; font-weight: 600; }
+.cs-fuera-ciclo { background-color: #f1f5f9 !important; }
+.cs-fuera-ciclo .inp-celda { color: #94a3b8; font-weight: 400; }
+.cs-nota-ciclo { margin: -.5rem 0 1rem; color: #64748b; font-size: .78rem; }
 .panel-scroll { max-height: 28rem; overflow: auto; }
 .fm-bar {
     background: #fff8e1;
@@ -843,7 +889,30 @@ body.vista-movil .topbar-clock { display: none; }
 /* ── Control de Facturas ────────────────────────────────────────────── */
 #cfToasts { z-index: 1100; }
 #facNumeroEstado .spinner-border { vertical-align: -0.15em; }
-.cf-buscar { max-width: 22rem; }
+.cf-buscar { max-width: 22rem; flex: 1 1 16rem; }
+.cf-prioridad-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 1rem;
+  padding: .85rem 1rem;
+  cursor: pointer;
+  color: inherit;
+}
+.cf-prioridad-toggle:focus-visible { outline: 3px solid rgba(220, 53, 69, .35); outline-offset: -2px; }
+.cf-prioridad-resumen { margin-left: auto; font-weight: 600; font-size: .82rem; color: #b91c1c; white-space: nowrap; }
+.cf-prioridad-chevron { transition: transform .15s ease; }
+.cf-prioridad-toggle[aria-expanded="true"] .cf-prioridad-chevron { transform: rotate(180deg); }
+@media (max-width: 576px) {
+  .cf-buscar { max-width: none; flex: 1 1 100%; }
+  .cf-buscar-barra #contadorClientes { margin-left: 0 !important; flex: 1 1 100%; }
+  .cf-prioridad-toggle { flex-wrap: wrap; align-items: flex-start; }
+  .cf-prioridad-resumen { margin-left: 0; white-space: normal; flex: 1 1 calc(100% - 1.5rem); }
+}
 .cf-lista { max-height: 18rem; overflow-y: auto; }
 .cf-cant { width: 5.5rem; }
 .cf-precio { width: 7.5rem; }

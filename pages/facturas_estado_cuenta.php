@@ -36,7 +36,8 @@ $saldoFinal = $asientos !== [] ? $asientos[array_key_last($asientos)]['saldo'] :
     Compartir::estadoCuenta($cliente, $asientos, $hoy),
     Compartir::telefono($cliente['telefono']),
     $cliente['nombre'],
-    'Estado de cuenta ' . $cliente['nombre']
+    'Estado de cuenta ' . $cliente['nombre'],
+    Compartir::documentoEstadoCuenta($cliente, $asientos, $hoy)
 ) ?>
 
 <section class="hoja">

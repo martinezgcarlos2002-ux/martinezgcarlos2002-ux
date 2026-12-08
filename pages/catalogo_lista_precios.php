@@ -28,7 +28,13 @@ $dmy = date('d/m/Y', strtotime($hoy));
   <a class="btn btn-outline-secondary btn-sm" href="<?= e(url('catalogo')) ?>"><i class="bi bi-arrow-left"></i> Volver</a>
   <button type="button" class="btn btn-primary btn-sm" id="btnImprimir"><i class="bi bi-printer"></i> Imprimir / Guardar PDF</button>
 </div>
-<?= Compartir::barra(Compartir::listaPrecios($items, $tasa, $hoy), '', '', 'Lista de precios') ?>
+<?= Compartir::barra(
+    Compartir::listaPrecios($items, $tasa, $hoy),
+    '',
+    '',
+    'Lista de precios',
+    Compartir::documentoListaPrecios($items, $tasa, $hoy)
+) ?>
 <section class="hoja">
   <header class="cab">
     <img src="<?= e(marca_logo_src()) ?>" alt="" class="logo">

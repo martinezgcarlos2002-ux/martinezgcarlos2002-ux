@@ -171,6 +171,108 @@
     }).join(''));
   }
 
+  function money(n) { return '$' + usd(n); }
+
+  function documentoGas(data) {
+    var d = data.despacho;
+    var caps = [10, 15, 27, 43];
+    var grupos = {};
+    caps.forEach(function (k) {
+      grupos[k] = { n: 0, precio: Number(d['precio_' + k + '_usd'] || 0), sub: 0 };
+    });
+    (data.lineas || []).forEach(function (l) {
+      var k = Number(l.capacidad_kg);
+      if (!grupos[k]) grupos[k] = { n: 0, precio: Number(l.precio_unitario_usd || 0), sub: 0 };
+      grupos[k].n += 1;
+      grupos[k].sub += Number(l.subtotal_usd || 0);
+    });
+    var filasCap = caps.filter(function (k) { return grupos[k] && grupos[k].n > 0; }).map(function (k) {
+      return [k + ' kg', String(grupos[k].n), money(grupos[k].precio), money(grupos[k].sub)];
+    });
+    var filasBom = (data.lineas || []).map(function (l) {
+      return [String(l.serial || ''), l.capacidad_kg + ' kg', l.propietario_nombre || (l.pertenencia === 'propio' ? 'Empresa' : '—'), money(l.subtotal_usd)];
+    });
+    var filasPago = (data.pagos || []).map(function (p) {
+      return [fecha(p.fecha), METODO[p.metodo] || p.metodo, p.referencia || '—', money(p.monto_usd), p.anulado_en ? 'Anulado' : 'Aplicado'];
+    });
+    var codigo = d.codigo_despacho || ('DESP-' + d.id);
+    return {
+      titulo: 'RELACIÓN DE DESPACHO',
+      subtitulo: codigo,
+      meta: [
+        'Salida: ' + fecha(d.fecha_salida),
+        d.fecha_entrega ? 'Entrega: ' + fecha(d.fecha_entrega) : 'En tránsito',
+        'Deuda: ' + (DEUDA[d.estado_deuda] || d.estado_deuda || '')
+      ],
+      partes: [{
+        etiqueta: 'Proveedor',
+        valor: d.proveedor || '',
+        lineas: d.observaciones ? ['Obs.: ' + d.observaciones] : []
+      }],
+      tablas: [
+        {
+          titulo: 'Bombonas por capacidad',
+          columnas: ['Capacidad', 'Cantidad', 'Precio', 'Subtotal'],
+          alineacion: ['left', 'right', 'right', 'right'],
+          filas: filasCap.length ? filasCap : [['—', '0', '—', 'Sin bombonas']],
+          totales: ['', String(d.cantidad || 0), 'COSTO', money(d.costo_total_usd)]
+        },
+        {
+          titulo: 'Detalle de bombonas',
+          columnas: ['Serial', 'Capacidad', 'Dueño', 'USD'],
+          alineacion: ['left', 'left', 'left', 'right'],
+          filas: filasBom.length ? filasBom : [['—', '—', 'Sin bombonas en el viaje', '—']],
+          totales: null
+        },
+        {
+          titulo: 'Abonos al proveedor',
+          columnas: ['Fecha', 'Método', 'Referencia', 'Monto', 'Estado'],
+          alineacion: ['left', 'left', 'left', 'right', 'left'],
+          filas: filasPago.length ? filasPago : [['—', '—', 'Sin abonos', '—', '—']],
+          totales: filasPago.length ? ['', '', 'TOTAL ABONOS', money(d.pagado_usd), ''] : null
+        }
+      ],
+      calculo: [
+        { etiqueta: 'Costo del despacho', valor: money(d.costo_total_usd), tono: '' },
+        { etiqueta: 'Abonos registrados', valor: '-' + money(d.pagado_usd), tono: 'pagado' },
+        { etiqueta: 'Saldo restante', valor: money(d.saldo_usd), tono: Number(d.saldo_usd) > 0 ? 'total-deuda' : 'total-cero' }
+      ],
+      formula: 'Saldo = costo de las bombonas − abonos aplicados.',
+      equivalente: '',
+      pie: 'Comprobante ' + codigo + ' · ' + (d.proveedor || '')
+    };
+  }
+
+  function textoGas(data) {
+    var d = data.despacho;
+    var codigo = d.codigo_despacho || ('DESP-' + d.id);
+    var lineas = ['*' + codigo + '*', 'Proveedor: ' + (d.proveedor || ''), 'Salida: ' + fecha(d.fecha_salida), '', '_Bombonas_'];
+    [10, 15, 27, 43].forEach(function (k) {
+      var n = (data.lineas || []).filter(function (l) { return Number(l.capacidad_kg) === k; }).length;
+      if (n) lineas.push('• ' + n + ' x ' + k + ' kg');
+    });
+    lineas.push('');
+    lineas.push('Costo: ' + money(d.costo_total_usd));
+    lineas.push('Abonos: ' + money(d.pagado_usd));
+    lineas.push('*Saldo restante: ' + money(d.saldo_usd) + '*');
+    return lineas.join('\n');
+  }
+
+  function armarCompartirGas(data) {
+    var caja = document.getElementById('compartir');
+    if (!caja) return;
+    var doc = documentoGas(data);
+    var json = caja.querySelector('.js-doc-json');
+    if (json) json.textContent = JSON.stringify(doc);
+    var area = caja.querySelector('.js-wa-texto');
+    if (area) area.value = textoGas(data);
+    var codigo = data.despacho.codigo_despacho || ('DESP-' + data.despacho.id);
+    caja.setAttribute('data-titulo', 'Despacho ' + codigo);
+    caja.setAttribute('data-archivo', codigo.replace(/[^A-Za-z0-9]+/g, '_') + '.png');
+    caja.dispatchEvent(new Event('adara-doc'));
+    if (area) area.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
   function pintarDetalle(data) {
     detalle = data;
     var d = data.despacho;
@@ -203,6 +305,7 @@
         + '</td><td>' + esc(FISICO[l.estado_fisico] || '') + '</td><td class="text-end">$ ' + usd(l.subtotal_usd)
         + '</td><td class="text-end">' + quitar + '</td></tr>';
     }).join(''));
+    armarCompartirGas(data);
     filas(document.querySelector('#tablaPagos tbody'), (data.pagos || []).map(function (p) {
       var anulado = p.anulado_en ? ' <span class="badge text-bg-secondary">Anulado</span>' : '';
       var btn = (!p.anulado_en && cfg.anular)

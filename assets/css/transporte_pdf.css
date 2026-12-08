@@ -26,6 +26,9 @@ body { margin: 0; background: #f0f4fa; color: #1e293b; font-family: 'Segoe UI', 
 .pagado-verde { color: #198754; font-weight: 700; }
 .neto-row { background: #1e3a8a; color: #fff; border-radius: 8px; padding: .6rem 1rem; margin-top: .5rem; font-weight: 800; }
 .neto-deuda { background: #dc3545; }
+.rendicion .grid th, .rendicion .grid td { padding: 3px 6px; font-size: .78rem; }
+.rendicion .doc-body { padding: 12px 16px 16px; }
+.rendicion .section-title { margin: 10px 0 4px; }
 @media print {
     body { background: #fff; }
     .no-print { display: none !important; }

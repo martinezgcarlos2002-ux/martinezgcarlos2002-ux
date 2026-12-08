@@ -35,7 +35,11 @@ $netaDia = $netaDia ?? [];
 $totNeta = $totNeta ?? '0';
 $totDia = array_fill_keys($dias, 0.0);
 $tot = ['litros' => 0.0, 'pagar' => 0.0, 'saldo' => 0.0, 'merc' => 0.0, 'pm' => 0.0, 'efec' => 0.0, 'abonos' => 0.0, 'pend' => 0.0];
+$hayCicloPropio = false;
 foreach ($filas as $fila) {
+    if (!empty($fila['ciclo_propio'])) {
+        $hayCicloPropio = true;
+    }
     foreach ($fila['litros_dia'] as $d => $l) {
         $totDia[$d] += (float) $l;
     }
@@ -48,6 +52,7 @@ foreach ($filas as $fila) {
     $tot['abonos'] += (float) $fila['total_abonos'];
     $tot['pend'] += (float) $fila['pendiente'];
 }
+$lechePlanta = array_sum($totDia);
 
 layout_start('Control Semanal de Productores', 'productores');
 ?>
@@ -94,7 +99,7 @@ layout_start('Control Semanal de Productores', 'productores');
     <button type="button" class="btn btn-sm btn-outline-danger js-export-pdf"><i class="bi bi-file-earmark-pdf"></i> Exportar PDF</button>
   </div>
 </div>
-<p class="text-muted small">Escribe o corrige los litros y pulsa <strong>Guardar Semana</strong>. <strong>Total a pagar</strong> es solo la leche de esta semana. <strong>Saldo viejo</strong> es lo que venía del ciclo anterior, con sus fechas debajo. <strong>Pendiente a pagar</strong> suma los dos y resta los abonos de la semana.</p>
+<p class="text-muted small">Escribe o corrige los litros y pulsa <strong>Guardar Semana</strong>. <strong>Total a pagar</strong> es la leche del ciclo del productor. <strong>Saldo viejo</strong> es lo que venía del ciclo anterior, con sus fechas debajo. <strong>Pendiente a pagar</strong> suma los dos y resta los abonos de ese ciclo. Quien no cierra el viernes lleva su ciclo bajo el nombre; las columnas de cada día siguen siendo la recepción de planta.</p>
 
 <form method="post" action="<?= e(url('productores_semana_guardar')) ?>" id="formSemana" autocomplete="off">
 <?= csrf_field() ?>
@@ -103,7 +108,8 @@ layout_start('Control Semanal de Productores', 'productores');
   <table class="table table-sm table-bordered table-hover align-middle mb-0 table-navy table-masiva" id="tblMasiva"
          data-export-title="Control Semanal de Productores"
          data-export-subtitle="Semana: <?= e($fecha($semana)) ?> (Sábado) — <?= e($fecha($semanaFin)) ?> (Viernes)"
-         data-export-filename="Control_Semanal_Productores_<?= e((new DateTimeImmutable($semana))->format('d-m-Y')) ?>">
+         data-export-filename="Control_Semanal_Productores_<?= e((new DateTimeImmutable($semana))->format('d-m-Y')) ?>"
+         <?php if ($hayCicloPropio): ?>data-export-note="Los productores con cierre distinto al viernes liquidan según su ciclo propio: sus totales de litros, monto, saldo anterior, abonos y neto corresponden a ese ciclo. Las columnas de cada día muestran la leche recibida en planta de sábado a viernes."<?php endif; ?>>
     <?= $colgroup ?>
     <thead>
       <tr>
@@ -136,24 +142,33 @@ layout_start('Control Semanal de Productores', 'productores');
     ?>
       <tr data-nombre="<?= e(mb_strtolower($fila['nombre'])) ?>">
         <td class="text-center text-muted"><?= $i + 1 ?></td>
-        <td class="nombre-prod text-truncate" title="<?= e($fila['nombre']) ?>">
+        <td class="nombre-prod" title="<?= e($fila['nombre']) ?>">
+          <div class="text-truncate">
           <?php if ($fila['corte'] !== null && $fila['corte'] >= $semana && $fila['corte'] < $semanaFin): ?><i class="bi bi-scissors text-muted" title="Corte de cuenta el <?= e($fecha($fila['corte'])) ?>: los días posteriores siguen abiertos"></i><?php elseif ($fila['corte'] !== null && $fila['corte'] >= $semanaFin): ?><i class="bi bi-lock-fill text-muted" title="Semana cortada: un administrador puede reabrirla"></i><?php endif; ?>
           <a class="link-productor" href="<?= e(url('productor_control', ['id' => $pid, 'semana' => $semana])) ?>"><?= e($fila['nombre']) ?></a>
+          </div>
+          <?php if (!empty($fila['ciclo_propio'])): ?>
+            <div class="nota-arrastre nota-ciclo"><?= e($fila['ciclo_etiqueta']) ?></div>
+          <?php endif; ?>
         </td>
         <td class="text-muted text-nowrap"><?= e($fila['documento'] ?: '—') ?></td>
         <td class="text-end bg-col-dia num"><?= e(num($fila['precio'], 4)) ?></td>
         <?php foreach ($dias as $j => $d):
             $litros = $fila['litros_dia'][$d];
+            $fueraCiclo = !empty($fila['ciclo_propio']) && ($d < $fila['ciclo_inicio'] || $d > $fila['ciclo_fin']);
+            $tituloFuera = $fueraCiclo
+                ? 'Fuera de su ciclo (' . $fila['ciclo_etiqueta'] . '). Muestra la leche recibida en planta; el total de la fila usa ese ciclo.'
+                : '';
         ?>
-          <td class="text-end bg-col-dia">
+          <td class="text-end bg-col-dia<?= $fueraCiclo ? ' cs-fuera-ciclo' : '' ?>"<?= $fueraCiclo ? ' title="' . e($tituloFuera) . '"' : '' ?>>
             <?php $diaCortado = $fila['corte'] !== null && $d <= $fila['corte']; ?>
             <?php if ($diaCortado || $d > $hoy || !$puedeCrear): ?>
               <input type="number" class="form-control form-control-sm text-end inp-celda ms-auto bg-light" value="<?= $litros !== null ? e((float) $litros) : '' ?>" placeholder="—" disabled
-                     aria-label="<?= e($nombresDia[$j]) ?> <?= e($fila['nombre']) ?><?= $diaCortado ? ' (cortado)' : '' ?>">
+                     aria-label="<?= e($nombresDia[$j]) ?> <?= e($fila['nombre']) ?><?= $diaCortado ? ' (cortado)' : '' ?><?= $fueraCiclo ? ' (fuera de su ciclo)' : '' ?>"<?= $fueraCiclo ? ' title="' . e($tituloFuera) . '"' : '' ?>>
             <?php else: ?>
               <input type="number" name="litros[<?= $pid ?>][<?= e($d) ?>]" class="form-control form-control-sm text-end inp-celda ms-auto <?= $litros !== null ? 'fw-semibold' : '' ?>"
                      min="0" max="100000" step="0.001" placeholder="0" value="<?= $litros !== null ? e((float) $litros) : '' ?>"
-                     aria-label="<?= e($nombresDia[$j]) ?> <?= e($fila['nombre']) ?>">
+                     aria-label="<?= e($nombresDia[$j]) ?> <?= e($fila['nombre']) ?><?= $fueraCiclo ? ' (fuera de su ciclo)' : '' ?>"<?= $fueraCiclo ? ' title="' . e($tituloFuera) . '"' : '' ?>>
             <?php endif; ?>
           </td>
         <?php endforeach; ?>
@@ -191,6 +206,9 @@ layout_start('Control Semanal de Productores', 'productores');
     </tfoot>
   </table>
 </div>
+<?php if ($hayCicloPropio): ?>
+<p class="cs-nota-ciclo">Los productores con cierre distinto al viernes liquidan según su ciclo propio: sus totales de litros, monto, saldo anterior, abonos y neto corresponden a ese ciclo. Las columnas de cada día muestran la leche recibida en planta de sábado a viernes.</p>
+<?php endif; ?>
 
 <h6 class="text-navy fw-bold mb-2"><i class="bi bi-bar-chart"></i> Resumen Diario de Leche</h6>
 <div class="table-responsive mb-2 js-scroll-semana">
@@ -212,7 +230,7 @@ layout_start('Control Semanal de Productores', 'productores');
         <?php foreach ($dias as $d): ?>
           <td class="text-end num js-recibida" data-fecha="<?= e($d) ?>" data-litros="<?= e((string) $totDia[$d]) ?>"><?= e(num($totDia[$d], 1)) ?></td>
         <?php endforeach; ?>
-        <td class="text-end num fw-bold"><?= e(num($tot['litros'], 1)) ?></td>
+        <td class="text-end num fw-bold"><?= e(num($lechePlanta, 1)) ?></td>
         <?php
           $mermasCampo = ['ventas_leche' => 'Ventas', 'cortesias_leche' => 'Cortesías', 'vales_leche' => 'Vales', 'leche_faltante' => 'Faltante'];
           $totPorMerma = array_fill_keys(array_keys($mermasCampo), 0.0);
@@ -222,7 +240,7 @@ layout_start('Control Semanal de Productores', 'productores');
               }
           }
           $totMermas = array_sum($totPorMerma);
-          $aprovechamiento = $tot['litros'] > 0 ? max(0.0, min(100.0, (float) $totNeta / $tot['litros'] * 100)) : 0.0;
+          $aprovechamiento = $lechePlanta > 0 ? max(0.0, min(100.0, (float) $totNeta / $lechePlanta * 100)) : 0.0;
         ?>
         <td colspan="7" rowspan="6" class="resumen-panel no-export">
           <div class="rp">
@@ -230,7 +248,7 @@ layout_start('Control Semanal de Productores', 'productores');
             <dl class="rp-tarjetas">
               <div class="rp-tarjeta">
                 <dt>Leche recibida</dt>
-                <dd><?= e(num($tot['litros'], 1)) ?> <small>L</small></dd>
+                <dd><?= e(num($lechePlanta, 1)) ?> <small>L</small></dd>
               </div>
               <div class="rp-tarjeta rp-merma">
                 <dt>Mermas</dt>

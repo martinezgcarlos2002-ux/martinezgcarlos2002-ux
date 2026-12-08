@@ -106,7 +106,8 @@ final class EmpresaConfig
             . ';--orange:' . $primario
             . ';--orange-hover:' . self::oscurecer($primario)
             . ';--navy:' . $secundario
-            . ';--navy-dark:' . self::oscurecer($secundario);
+            . ';--navy-dark:' . self::oscurecer($secundario)
+            . ';--fondo-login:url(\'' . fondo_login_src() . '\')';
     }
 
     /**
@@ -371,7 +372,7 @@ function fondo_login_src(): string
     $ruta = marca()['fondo_login'];
     $abs = $ruta === '' ? '' : marca_archivo($ruta);
     if ($abs === '' || !is_file($abs)) {
-        return asset('img/fondo_empresa.jpg');
+        return asset_v('img/fondo_empresa.jpg');
     }
     return asset_v($ruta);
 }

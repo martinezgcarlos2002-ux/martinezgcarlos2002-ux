@@ -138,48 +138,75 @@ final class ProductoresController
         $semanaFin = CierreSemanal::finDe($semana);
         $dias = self::diasDeSemana($semana);
 
-        $matriz = $this->entregas->matrizSemana($semana, $semanaFin);
+        // La grilla es sábado–viernes. Un cierre distinto abre hasta 6 días antes
+        // (domingo que cierra el sábado): esas entregas entran en el total del ciclo, no en la columna del día.
+        $desdeCiclos = (new DateTimeImmutable($semana))->modify('-6 days')->format('Y-m-d');
+        $matriz = $this->entregas->matrizSemana($desdeCiclos, $semanaFin);
         $arrastres = $this->cierres->arrastresHaciaTodos($semana);
         $pagosSemana = $this->pagos->totalesSemanaTodos($semana);
         $cortes = $this->cierres->cortesVigentes();
         $vacio = array_fill_keys(PagoProductor::RESUMEN, '0.00');
+        $corto = [1 => 'Lun', 2 => 'Mar', 3 => 'Mié', 4 => 'Jue', 5 => 'Vie', 6 => 'Sáb', 7 => 'Dom'];
 
         $filas = [];
         foreach ($this->productores->activos() as $p) {
             $pid = (int) $p['id'];
+            $diaCierre = CierreSemanal::diaCierreValido($p['dia_cierre']);
+            $cicloInicio = CierreSemanal::semanaDe($semana, $diaCierre);
+            $cicloFin = CierreSemanal::finDe($cicloInicio);
+            $cicloPropio = $diaCierre !== CierreSemanal::DIA_CIERRE_DEFAULT;
             $litrosDia = [];
+            foreach ($dias as $fecha) {
+                $litrosDia[$fecha] = $matriz[$pid][$fecha]['litros'] ?? null;
+            }
+            // Viernes: la fila suma la misma grilla. Otro día: suma su ciclo (ficha y liquidación).
+            $rango = $cicloPropio ? self::diasDeSemana($cicloInicio) : $dias;
             $litros = 0;
             $bruto = 0;
-            foreach ($dias as $fecha) {
+            foreach ($rango as $fecha) {
                 $celda = $matriz[$pid][$fecha] ?? null;
-                $litrosDia[$fecha] = $celda['litros'] ?? null;
-                $litros += (int) round((float) ($celda['litros'] ?? 0) * 1000);
-                $bruto += Caja::aCentavos($celda['subtotal_usd'] ?? 0);
+                if ($celda === null) {
+                    continue;
+                }
+                $litros += $cicloPropio
+                    ? Producto::aMilesimas((string) $celda['litros'])
+                    : (int) round((float) $celda['litros'] * 1000);
+                $bruto += Caja::aCentavos($celda['subtotal_usd']);
             }
             $pagos = $pagosSemana[$pid] ?? $vacio;
             $abonos = Caja::aCentavos($pagos['mercancia']) + Caja::aCentavos($pagos['pm_trans']) + Caja::aCentavos($pagos['efectivo']);
             $arrastre = $arrastres[$pid] ?? null;
             $saldoPrevio = $arrastre['pendiente'] ?? null;
+            $etiqueta = '';
+            if ($cicloPropio) {
+                $abre = new DateTimeImmutable($cicloInicio);
+                $cierra = new DateTimeImmutable($cicloFin);
+                $etiqueta = 'Ciclo ' . $corto[(int) $abre->format('N')] . ' ' . $abre->format('d/m')
+                    . ' – ' . $corto[(int) $cierra->format('N')] . ' ' . $cierra->format('d/m');
+            }
 
             $filas[] = [
-                'id'            => $pid,
-                'nombre'        => $p['nombre'],
-                'documento'     => $p['documento'],
-                'precio'        => (string) $p['precio_litro_usd'],
-                'dia_cierre'    => (int) $p['dia_cierre'],
-                'ciclo_inicio'  => CierreSemanal::semanaDe($semana, (int) $p['dia_cierre']),
-                'corte'         => $cortes[$pid] ?? null,
-                'litros_dia'    => $litrosDia,
-                'total_litros'  => number_format($litros / 1000, 3, '.', ''),
-                'total_pagar'   => Caja::desdeCentavos($bruto),
-                'saldo_previo'  => $saldoPrevio,
-                'saldo_desde'   => $arrastre['desde'] ?? null,
-                'saldo_hasta'   => $arrastre['hasta'] ?? null,
-                'mercancia'     => $pagos['mercancia'],
-                'pm_trans'      => $pagos['pm_trans'],
-                'efectivo'      => $pagos['efectivo'],
-                'total_abonos'  => Caja::desdeCentavos($abonos),
-                'pendiente'     => Caja::desdeCentavos($bruto + Caja::aCentavos($saldoPrevio ?? 0) - $abonos),
+                'id'             => $pid,
+                'nombre'         => $p['nombre'],
+                'documento'      => $p['documento'],
+                'precio'         => (string) $p['precio_litro_usd'],
+                'dia_cierre'     => $diaCierre,
+                'ciclo_inicio'   => $cicloInicio,
+                'ciclo_fin'      => $cicloFin,
+                'ciclo_propio'   => $cicloPropio,
+                'ciclo_etiqueta' => $etiqueta,
+                'corte'          => $cortes[$pid] ?? null,
+                'litros_dia'     => $litrosDia,
+                'total_litros'   => $cicloPropio ? Producto::desdeMilesimas($litros) : number_format($litros / 1000, 3, '.', ''),
+                'total_pagar'    => Caja::desdeCentavos($bruto),
+                'saldo_previo'   => $saldoPrevio,
+                'saldo_desde'    => $arrastre['desde'] ?? null,
+                'saldo_hasta'    => $arrastre['hasta'] ?? null,
+                'mercancia'      => $pagos['mercancia'],
+                'pm_trans'       => $pagos['pm_trans'],
+                'efectivo'       => $pagos['efectivo'],
+                'total_abonos'   => Caja::desdeCentavos($abonos),
+                'pendiente'      => Caja::desdeCentavos($bruto + Caja::aCentavos($saldoPrevio ?? 0) - $abonos),
             ];
         }
 

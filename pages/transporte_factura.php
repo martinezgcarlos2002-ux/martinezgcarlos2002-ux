@@ -41,13 +41,22 @@ $netoCls = (float) $neto > 0 ? 'neto-deuda' : '';
 <meta charset="UTF-8">
 <title>Factura transporte <?= (int) $pago['id'] ?> – <?= e(APP_NAME) ?></title>
 <link rel="stylesheet" href="<?= e(BOOTSTRAP_CSS['href']) ?>" integrity="<?= e(BOOTSTRAP_CSS['integrity']) ?>" crossorigin="anonymous">
+<link rel="stylesheet" href="<?= e(BOOTSTRAP_ICONS_CSS['href']) ?>" integrity="<?= e(BOOTSTRAP_ICONS_CSS['integrity']) ?>" crossorigin="anonymous">
 <link rel="stylesheet" href="<?= e(asset_v('css/transporte_pdf.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_v('css/compartir.css')) ?>">
 </head>
 <body>
 <div class="barra no-print d-flex gap-2 p-2">
   <a class="btn btn-outline-secondary btn-sm" href="<?= e(url('transportistas')) ?>">Volver</a>
   <button type="button" class="btn btn-primary btn-sm" id="btnImprimir">Imprimir / Guardar PDF</button>
 </div>
+<?= Compartir::barra(
+    Compartir::transporte($pago, $transportista, $fletes, $adelantos, $bruto, $pagado, $neto, $tiposPago),
+    Compartir::telefono((string) ($transportista['telefono'] ?? '')),
+    (string) ($transportista['nombre'] ?? ''),
+    'Flete ' . ($transportista['nombre'] ?? ''),
+    Compartir::documentoTransporte($pago, $transportista, $fletes, $adelantos, $bruto, $pagado, $neto, $tiposPago, $hoy)
+) ?>
 <section class="hoja">
   <header class="doc-header">
     <div class="brand">

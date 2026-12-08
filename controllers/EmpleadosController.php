@@ -37,8 +37,7 @@ final class EmpleadosController
         $tasa = TasaCambio::vigenteEn($db, date('Y-m-d H:i:s'));
         $dias = new DiaLibre($db);
         $cobranzas = new CobranzaTercero($db);
-        $estadoCobranza = $_GET['estado'] ?? null;
-        $estadoCobranza = is_string($estadoCobranza) && isset(CobranzaTercero::ESTADOS[$estadoCobranza]) ? $estadoCobranza : null;
+        $filtrosCobro = CobranzasController::filtrosGet();
 
         $vigentesMes = $this->empleados->vigentesEntre($mesDesde, $mesHasta);
         $cargos = $this->empleados->cargos();
@@ -85,12 +84,16 @@ final class EmpleadosController
             'marcasMes'      => $marcasMes,
             'excedidosMes'   => $dias->excedidos($cupos, $mesDesde, $mesHasta, $marcasMes),
             'alertas'        => $dias->alertasCobertura($mesDesde, $mesHasta),
-            'cobranzas'      => $cobranzas->listar($estadoCobranza),
+            'cobranzas'      => $cobranzas->listar($filtrosCobro),
             'totalesCobro'   => $cobranzas->totales(),
+            'resumenCobro'   => $cobranzas->resumenSemanal(),
+            'semanasCobro'   => $cobranzas->semanas(),
+            'tercerosCobro'  => $cobranzas->terceros(),
+            'filtrosCobro'   => $filtrosCobro,
             'totalesPrestamo'=> (new PrestamoEmpleado($db))->totales(),
             'prestamos'      => (new PrestamoEmpleado($db))->activos(),
             'tiposPrestamo'  => PrestamoEmpleado::TIPOS,
-            'estadoCobranza' => $estadoCobranza,
+            'estadoCobranza' => $filtrosCobro['estado'],
             'puedeCrear'     => has_permiso($user, 'empleados', 'crear'),
             'puedeEditar'    => has_permiso($user, 'empleados', 'editar'),
             'esAdmin'        => is_admin($user),

@@ -114,6 +114,9 @@ final class CobranzasController
                 if ($actual['estado'] === $estado) {
                     return;
                 }
+                if ($actual['entrega_id'] !== null) {
+                    throw new ValidationException(['estado' => 'Esta cobranza ya fue entregada al tercero. Anula esa entrega antes de cambiar su estado.']);
+                }
                 $nomina = new Nomina(get_db());
                 $empId = (int) $actual['empleado_id'];
                 $semanaAfectada = $estado === 'descontado' ? $semana : $actual['semana_descuento'];
@@ -142,16 +145,131 @@ final class CobranzasController
         redirect('empleados', ['tab' => 'cobranzas']);
     }
 
+    /** Liquida al tercero las cobranzas ya descontadas de una semana. No toca caja ni nómina. */
+    public function entregar(): void
+    {
+        $tercero = preg_replace('/\s+/u', ' ', post_string('tercero', 80));
+        $semana = parse_date($_POST['semana'] ?? null);
+        $fecha = parse_date($_POST['fecha'] ?? null);
+        $metodo = (string) ($_POST['metodo_pago'] ?? '');
+        $referencia = trim(post_string('referencia', 60));
+        $observacion = trim(post_string('observacion', 255));
+        $volver = ['tab' => 'cobranzas', 'semana' => (string) $semana, 'tercero' => $tercero];
+        $errors = [];
+        if (mb_strlen($tercero) < 2) {
+            $errors['tercero'] = 'Indica el tercero.';
+        }
+        if ($semana === null) {
+            $errors['semana'] = 'Semana inválida.';
+        }
+        if ($fecha === null || $fecha > date('Y-m-d')) {
+            $errors['fecha'] = 'Fecha de entrega inválida o futura.';
+        }
+        if (!isset(CobranzaTercero::METODOS_ENTREGA[$metodo])) {
+            $errors['metodo_pago'] = 'Selecciona el método de pago.';
+        }
+        if (in_array($metodo, ['pago_movil', 'transferencia'], true) && $referencia === '') {
+            $errors['referencia'] = 'La referencia es obligatoria para pago móvil y transferencia.';
+        }
+        if ($errors) {
+            flash('error', implode(' ', $errors));
+            redirect('empleados', ['tab' => 'cobranzas']);
+        }
+        $userId = (int) current_user()['id'];
+        $soporte = Auth::enSoporte() ? Auth::getAuditUserId() : null;
+        try {
+            $r = Database::transaction(function () use ($tercero, $semana, $fecha, $metodo, $referencia, $observacion, $userId, $soporte): array {
+                $tasaRow = TasaCambio::vigenteEn(get_db(), $fecha . ' 23:59:59');
+                $out = $this->cobranzas->entregar($tercero, $semana, $fecha, $metodo, $referencia, $observacion, $userId, $soporte, is_array($tasaRow) ? ($tasaRow['tasa'] ?? null) : null);
+                audit_log('empleados', 'entregar_cobranza', [
+                    'tercero' => $tercero,
+                    'semana'  => $semana,
+                    'fecha'   => $fecha,
+                    'metodo'  => $metodo,
+                    'referencia' => $referencia,
+                    'monto_usd' => $out['monto_usd'],
+                    'filas'   => $out['filas'],
+                    'soporte_super_admin_id' => $soporte,
+                ], 'cobranzas_terceros_entregas', $out['id']);
+                return $out;
+            });
+        } catch (ValidationException $e) {
+            flash('error', implode(' ', $e->errors));
+            redirect('empleados', $volver);
+        }
+        flash('success', sprintf('Entrega registrada: $%s a %s por la semana del %s (%d cobranzas).', num($r['monto_usd']), $tercero, date('d/m/Y', strtotime($semana)), $r['filas']));
+        redirect('empleados', $volver);
+    }
+
+    public function anularEntrega(): void
+    {
+        if (!has_permiso(current_user(), 'empleados', 'anular')) {
+            render_forbidden();
+            exit;
+        }
+        $id = parse_int_range($_POST['id'] ?? null, 1, PHP_INT_MAX);
+        if ($id === null) {
+            flash('error', 'Entrega inválida.');
+            redirect('empleados', ['tab' => 'cobranzas']);
+        }
+        $userId = (int) current_user()['id'];
+        $soporte = Auth::enSoporte() ? Auth::getAuditUserId() : null;
+        try {
+            $row = Database::transaction(function () use ($id, $userId, $soporte): array {
+                $row = $this->cobranzas->anularEntrega($id, $userId);
+                audit_log('empleados', 'anular_entrega_cobranza', [
+                    'tercero' => $row['tercero'],
+                    'semana'  => $row['semana_descuento'],
+                    'monto_usd' => $row['monto_usd'],
+                    'soporte_super_admin_id' => $soporte,
+                ], 'cobranzas_terceros_entregas', $id);
+                return $row;
+            });
+        } catch (ValidationException $e) {
+            flash('error', implode(' ', $e->errors));
+            redirect('empleados', ['tab' => 'cobranzas']);
+        }
+        flash('success', sprintf('Entrega anulada. Las cobranzas de %s (semana %s) volvieron a Por entregar.', $row['tercero'], date('d/m/Y', strtotime((string) $row['semana_descuento']))));
+        redirect('empleados', ['tab' => 'cobranzas', 'semana' => (string) $row['semana_descuento'], 'tercero' => (string) $row['tercero']]);
+    }
+
     public function pdf(): void
     {
-        $filas = $this->cobranzas->reportePorEmpleado();
+        $f = self::filtrosGet();
+        $filas = $this->cobranzas->listar($f);
         $totales = $this->cobranzas->totales();
-        header('Content-Disposition: inline; filename="rrhh_cobranzas.pdf.html"');
+        $entrega = null;
+        if ($f['semana'] !== null && $f['tercero'] !== null) {
+            foreach ($this->cobranzas->resumenSemanal() as $grupo) {
+                if ((string) $grupo['semana_descuento'] === $f['semana'] && (string) $grupo['acreedor'] === $f['tercero']) {
+                    $entrega = $grupo;
+                    break;
+                }
+            }
+        }
+        header('Content-Disposition: inline; filename="rendicion_cobranzas.html"');
         view('rrhh_cobranzas_pdf', [
-            'hoy'     => date('Y-m-d'),
-            'empresa' => marca()['nombre_empresa'],
-            'filas'   => $filas,
-            'totales' => $totales,
+            'hoy'      => date('Y-m-d'),
+            'empresa'  => marca()['nombre_empresa'],
+            'filas'    => $filas,
+            'totales'  => $totales,
+            'filtros'  => $f,
+            'entrega'  => $entrega,
+            'tasa'     => ($tasaPdf = TasaCambio::vigenteEn(get_db(), date('Y-m-d H:i:s'))) !== null ? ($tasaPdf['tasa'] ?? null) : null,
         ]);
+    }
+
+    /** @return array{estado:?string, semana:?string, tercero:?string, entrega:?string, q:string} */
+    public static function filtrosGet(): array
+    {
+        $estado = $_GET['estado'] ?? null;
+        $entrega = $_GET['entrega'] ?? null;
+        return [
+            'estado'  => is_string($estado) && isset(CobranzaTercero::ESTADOS[$estado]) ? $estado : null,
+            'semana'  => parse_date(is_string($_GET['semana'] ?? null) ? $_GET['semana'] : null),
+            'tercero' => is_string($_GET['tercero'] ?? null) && trim($_GET['tercero']) !== '' ? trim($_GET['tercero']) : null,
+            'entrega' => is_string($entrega) && in_array($entrega, ['por_entregar', 'entregado'], true) ? $entrega : null,
+            'q'       => is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '',
+        ];
     }
 }

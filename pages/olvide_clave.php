@@ -39,5 +39,8 @@ $alertClass = ['error' => 'danger', 'success' => 'success', 'info' => 'info', 'w
 </div>
 <script src="<?= e(BOOTSTRAP_JS['src']) ?>" integrity="<?= e(BOOTSTRAP_JS['integrity']) ?>"
         crossorigin="anonymous"></script>
+<script nonce="<?= e(csp_nonce()) ?>">
+window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+</script>
 </body>
 </html>

@@ -63,16 +63,27 @@ layout_start('Control de Facturas', 'facturas');
       <div class="mt-2"><span class="badge text-bg-success">Saldo a favor: $<?= e(number_format((float) $saldoAFavor, 2, '.', ',')) ?></span></div>
       <?php endif; ?>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-      <a class="btn btn-sm btn-outline-success rounded-pill btn-descarga" href="<?= e(url('facturas_excel')) ?>"><i class="bi bi-file-earmark-excel"></i> Excel</a>
-      <a class="btn btn-sm btn-outline-danger rounded-pill" href="<?= e(url('facturas_pdf')) ?>"><i class="bi bi-file-earmark-pdf"></i> Reporte general PDF</a>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
       <?php if ($puedeCrear): ?>
-      <button type="button" class="btn btn-sm btn-outline-warning rounded-pill" data-bs-toggle="modal" data-bs-target="#modalCliente"><i class="bi bi-plus-lg"></i> Cliente</button>
-      <button type="button" class="btn btn-sm btn-outline-info rounded-pill" data-bs-toggle="modal" data-bs-target="#modalPagoRapido"><i class="bi bi-lightning-charge-fill"></i> Pago rápido</button>
-      <button type="button" class="btn btn-sm btn-info text-white rounded-pill" data-bs-toggle="modal" data-bs-target="#modalAbono"><i class="bi bi-cash-stack"></i> Abono a varias</button>
       <button type="button" class="btn btn-sm btn-warning rounded-pill" data-bs-toggle="modal" data-bs-target="#modalFactura"><i class="bi bi-plus-lg"></i> Nueva Factura</button>
-      <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-bs-toggle="modal" data-bs-target="#modalDevolucion"><i class="bi bi-arrow-return-left"></i> Nueva devolución</button>
       <?php endif; ?>
+      <div class="menu-opciones">
+        <button type="button" class="menu-opciones-btn" aria-expanded="false" aria-haspopup="true" aria-controls="menuFacturas">
+          Opciones <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="menu-opciones-panel" id="menuFacturas" hidden>
+          <?php if ($puedeCrear): ?>
+          <div class="menu-opciones-grupo">Acciones</div>
+          <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#modalCliente"><i class="bi bi-plus-lg"></i> Cliente</button>
+          <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#modalPagoRapido"><i class="bi bi-lightning-charge-fill"></i> Pago rápido</button>
+          <button type="button" class="btn btn-sm btn-info text-white" data-bs-toggle="modal" data-bs-target="#modalAbono"><i class="bi bi-cash-stack"></i> Abono a varias</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalDevolucion"><i class="bi bi-arrow-return-left"></i> Nueva devolución</button>
+          <?php endif; ?>
+          <div class="menu-opciones-grupo">Exportar</div>
+          <a class="btn btn-sm btn-outline-success btn-descarga" href="<?= e(url('facturas_excel')) ?>"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+          <a class="btn btn-sm btn-outline-danger" href="<?= e(url('facturas_pdf')) ?>"><i class="bi bi-file-earmark-pdf"></i> Reporte general PDF</a>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -121,28 +132,16 @@ layout_start('Control de Facturas', 'facturas');
     </div></div></div>
   </div>
 
-  <!-- Vista principal -->
+  <!-- Vista principal: buscar primero, prioridad colapsada, luego el directorio -->
   <div id="vistaLista">
-    <div class="card shadow-sm border-0 rounded-4 mb-3">
-      <div class="card-header bg-white border-0 pt-3 fw-semibold text-danger"><i class="bi bi-exclamation-triangle-fill"></i> A quiénes cobrar primero</div>
-      <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle mb-0">
-          <thead><tr class="small text-uppercase text-muted">
-            <th>Cliente</th><th class="text-end">Saldo total</th><th class="text-end">Vencido</th><th class="text-center">Fact. vencidas</th><th class="text-end">Días de atraso (máx.)</th>
-          </tr></thead>
-          <tbody id="tbPrioridad"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <form class="d-flex flex-wrap align-items-center gap-2 mb-2" id="formBuscar" role="search">
+    <form class="d-flex flex-wrap align-items-center gap-2 mb-3 cf-buscar-barra" id="formBuscar" role="search">
       <div class="input-group input-group-sm cf-buscar">
         <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
         <input type="search" class="form-control" id="qClientes" placeholder="Buscar por N° factura, cliente, documento…" autocomplete="off">
       </div>
       <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill"><i class="bi bi-search"></i> Buscar</button>
       <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" id="btnLimpiar"><i class="bi bi-x-lg"></i> Limpiar</button>
-      <div class="d-flex gap-1" id="pillsEstado" role="group" aria-label="Filtrar por estado">
+      <div class="d-flex flex-wrap gap-1" id="pillsEstado" role="group" aria-label="Filtrar por estado">
         <button type="button" class="btn btn-sm btn-warning rounded-pill" data-estado="">Todas</button>
         <button type="button" class="btn btn-sm btn-outline-warning rounded-pill" data-estado="pendiente">Pendientes</button>
         <button type="button" class="btn btn-sm btn-outline-warning rounded-pill" data-estado="vencida">Vencidas</button>
@@ -150,6 +149,27 @@ layout_start('Control de Facturas', 'facturas');
       </div>
       <span class="small text-muted ms-auto" id="contadorClientes"></span>
     </form>
+
+    <div class="card shadow-sm border-0 rounded-4 mb-3" id="cardPrioridad">
+      <div class="card-header bg-white border-0 p-0 rounded-4">
+        <button type="button" class="cf-prioridad-toggle text-danger fw-semibold" id="btnPrioridad" aria-expanded="false" aria-controls="panelPrioridad">
+          <span><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> A quiénes cobrar primero</span>
+          <span class="cf-prioridad-resumen" id="prioridadResumen">0 clientes en mora · $0,00 vencido</span>
+          <i class="bi bi-chevron-down cf-prioridad-chevron" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div id="panelPrioridad" hidden>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr class="small text-uppercase text-muted">
+              <th>Cliente</th><th class="text-end">Saldo total</th><th class="text-end">Vencido</th><th class="text-center">Fact. vencidas</th><th class="text-end">Días de atraso (máx.)</th>
+            </tr></thead>
+            <tbody id="tbPrioridad"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <p class="small text-muted mb-2"><i class="bi bi-folder2-open"></i> Abre la ficha de un cliente (botón <strong>Facturas</strong>) para ver todas sus facturas, pagos y devoluciones.</p>
 
     <div class="card shadow-sm border-0 rounded-4">
@@ -489,6 +509,7 @@ layout_start('Control de Facturas', 'facturas');
     'devoluciones' => $devoluciones,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
 
+<script src="<?= e(asset_v('js/menu_opciones.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
 <script src="<?= e(asset_v('js/facturas.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
 <?php
 layout_end();

@@ -126,8 +126,9 @@ final class LiquidacionArchivo
     {
         $p = $doc['productor'];
         $fmt = static fn (string $f): string => (new DateTimeImmutable($f))->format('d/m/Y');
+        $pagos = $doc['pagos'] ?? [];
         $w = 1000;
-        $h = max(810, 360 + count($doc['entregas']) * 28 + 214);
+        $h = max(720, 300 + count($doc['entregas']) * 20 + (count($pagos) > 0 ? 48 + count($pagos) * 18 : 0) + 190);
         $img = new PngTexto($w, $h, 255, 255, 255);
         $img->rect(0, 0, $w, 132, 30, 58, 138);
         $img->rect(24, 22, 84, 84, 255, 255, 255);
@@ -160,7 +161,7 @@ final class LiquidacionArchivo
             if ($i % 2 === 1) {
                 $img->rect(24, $y - 4, 952, 26, 248, 250, 252);
             }
-            $img->rect(24, $y + 22, 952, 1, 232, 237, 245);
+            $img->rect(24, $y + 16, 952, 1, 232, 237, 245);
             $linea = sprintf(
                 '%-3s %-10s %-12s %8s   %10s    %12s',
                 (string) ($i + 1),
@@ -171,11 +172,21 @@ final class LiquidacionArchivo
                 '$' . num($e['subtotal_usd'])
             );
             $img->texto(36, $y, $linea, 30, 41, 59, 2);
-            $y += 28;
+            $y += 20;
         }
         $img->rect(24, $y, 952, 32, 238, 242, 255);
         $img->texto(36, $y + 8, 'TOTALES   ' . num($doc['litros'], 1) . ' L                    $' . num($doc['facturado_usd']), 30, 58, 138, 2);
-        $y += 52;
+        $y += 40;
+        if ($pagos !== []) {
+            $img->texto(24, $y, 'DETALLE DE PAGOS Y DEDUCCIONES', 30, 58, 138, 2);
+            $y += 22;
+            foreach ($pagos as $i => $pago) {
+                $tipo = PagoProductor::ETIQUETAS[(string) $pago['tipo']] ?? (string) $pago['tipo'];
+                $img->texto(36, $y, ($i + 1) . '  ' . $fmt((string) $pago['fecha']) . '  ' . $tipo . '  ' . Compartir::detallePago($pago) . '  $' . num($pago['monto_usd']), 30, 41, 59, 2);
+                $y += 18;
+            }
+            $y += 8;
+        }
         $arrastre = (float) ($doc['arrastre_usd'] ?? 0);
         $img->rect(520, $y, 456, 138, 244, 247, 252);
         $img->texto(540, $y + 12, 'PRODUCCION', 71, 85, 105, 2);
@@ -389,7 +400,22 @@ final class LiquidacionArchivo
             foreach ($cols as $c => [, $x]) {
                 $ops .= "BT /F1 8 Tf {$x} " . ($y - 10) . " Td (" . self::pdfEsc((string) $vals[$c]) . ") Tj ET\n";
             }
-            $y -= 18;
+            $y -= 14;
+        }
+
+        $pagosPdf = $doc['pagos'] ?? [];
+        if ($pagosPdf !== [] && $y > 160) {
+            $y -= 16;
+            $ops .= "0.102 0.180 0.353 rg BT /F2 9 Tf 36 {$y} Td (" . self::pdfEsc('DETALLE DE PAGOS Y DEDUCCIONES') . ") Tj ET\n";
+            $y -= 14;
+            foreach ($pagosPdf as $i => $pago) {
+                if ($y < 120) {
+                    break;
+                }
+                $tipo = PagoProductor::ETIQUETAS[(string) $pago['tipo']] ?? (string) $pago['tipo'];
+                $ops .= "0.118 0.161 0.231 rg BT /F1 8 Tf 36 " . ($y - 8) . " Td (" . self::pdfEsc(($i + 1) . '  ' . $fmt((string) $pago['fecha']) . '  ' . $tipo . '  ' . Compartir::detallePago($pago) . '  ' . $usd($pago['monto_usd'])) . ") Tj ET\n";
+                $y -= 13;
+            }
         }
 
         $ops .= "0.933 0.949 1 rg 36 " . ($y - 16) . " 523 20 re f\n";
@@ -459,6 +485,13 @@ final class LiquidacionArchivo
                 num($e['precio_litro_usd'], 4),
                 num($e['subtotal_usd'])
             );
+        }
+        if (($doc['pagos'] ?? []) !== []) {
+            $out[] = '--- PAGOS ---';
+            foreach ($doc['pagos'] as $pago) {
+                $tipo = PagoProductor::ETIQUETAS[(string) $pago['tipo']] ?? (string) $pago['tipo'];
+                $out[] = $fmt((string) $pago['fecha']) . '  ' . $tipo . '  ' . Compartir::detallePago($pago) . '  $' . num($pago['monto_usd']);
+            }
         }
         $out[] = '--- TOTALES ---';
         $out[] = 'Total litros:     ' . num($doc['litros'], 1) . ' L';

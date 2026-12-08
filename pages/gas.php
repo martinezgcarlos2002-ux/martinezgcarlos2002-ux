@@ -48,6 +48,7 @@ layout_start('Gestión de Gas', 'gas');
 ?>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.15.10/dist/sweetalert2.min.css" crossorigin="anonymous">
 <link rel="stylesheet" href="<?= e(asset_v('css/gas.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_v('css/compartir.css')) ?>">
 
 <ul class="nav nav-tabs mb-3" id="gasTabs" role="tablist">
   <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#gasResumen" type="button">Resumen</button></li>
@@ -151,6 +152,7 @@ layout_start('Gestión de Gas', 'gas');
               <div class="col-4"><div class="small text-muted">Pagado</div><strong id="detPagado"></strong></div>
               <div class="col-4"><div class="small text-muted">Saldo</div><strong id="detSaldo"></strong></div>
             </div>
+            <?= Compartir::barra('Abre un despacho para armar el comprobante.', '', '', 'Despacho de gas') ?>
             <h6 class="section-title">Bombonas del viaje</h6>
             <div class="table-responsive mb-3"><table class="table table-sm align-middle" id="tablaLineas"><thead><tr>
               <th>Serial</th><th>Capacidad</th><th>Dueño al llenar</th><th>Físico</th><th class="text-end">USD</th><th></th>

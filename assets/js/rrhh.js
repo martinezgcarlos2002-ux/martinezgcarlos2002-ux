@@ -311,9 +311,42 @@
     });
   }
 
-  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
-    bootstrap.Tooltip.getOrCreateInstance(el);
-  });
+  function iniciarTooltips() {
+    if (!window.bootstrap || !bootstrap.Tooltip) return;
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+      bootstrap.Tooltip.getOrCreateInstance(el);
+    });
+  }
+  if (document.readyState === 'complete') iniciarTooltips();
+  else window.addEventListener('load', iniciarTooltips);
+
+  var modalEntrega = document.getElementById('modalEntrega');
+  if (modalEntrega) {
+    function llenarEntrega(btn) {
+      if (!btn || !btn.getAttribute) return;
+      var tercero = document.getElementById('entTercero');
+      var semana = document.getElementById('entSemana');
+      var resumen = document.getElementById('entResumen');
+      if (tercero) tercero.value = btn.getAttribute('data-tercero') || '';
+      if (semana) semana.value = btn.getAttribute('data-semana') || '';
+      if (resumen && btn.getAttribute('data-resumen')) resumen.textContent = btn.getAttribute('data-resumen');
+    }
+    document.querySelectorAll('.js-abrir-entrega').forEach(function (btn) {
+      btn.addEventListener('click', function () { llenarEntrega(btn); });
+    });
+    modalEntrega.addEventListener('show.bs.modal', function (ev) { llenarEntrega(ev.relatedTarget); });
+    var formEntrega = document.getElementById('formEntrega');
+    if (formEntrega) {
+      formEntrega.addEventListener('submit', function (ev) {
+        var tercero = document.getElementById('entTercero');
+        var semana = document.getElementById('entSemana');
+        if (!tercero || !semana || !tercero.value || !semana.value) {
+          ev.preventDefault();
+          window.alert('Elige la semana en el botón Entregar. Este cuadro no sabe a qué tercero pagarle.');
+        }
+      });
+    }
+  }
 
   var formCobro = document.getElementById('formCobranza');
   if (formCobro) {

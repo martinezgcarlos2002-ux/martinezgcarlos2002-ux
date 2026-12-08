@@ -59,5 +59,8 @@ $enApp = en_app_android();
         crossorigin="anonymous"></script>
 <script src="<?= e(asset_v('js/ver_clave.js')) ?>"></script>
 <script src="<?= e(asset_v('js/apk_descarga.js')) ?>"></script>
+<script nonce="<?= e(csp_nonce()) ?>">
+window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+</script>
 </body>
 </html>

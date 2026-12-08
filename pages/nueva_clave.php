@@ -49,5 +49,8 @@ $err = static fn (string $campo): string => isset($errores[$campo])
 <script src="<?= e(BOOTSTRAP_JS['src']) ?>" integrity="<?= e(BOOTSTRAP_JS['integrity']) ?>"
         crossorigin="anonymous"></script>
 <script src="<?= e(asset_v('js/ver_clave.js')) ?>"></script>
+<script nonce="<?= e(csp_nonce()) ?>">
+window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+</script>
 </body>
 </html>

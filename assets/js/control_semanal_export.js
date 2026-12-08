@@ -17,7 +17,8 @@
       table: t,
       title: (t && t.getAttribute('data-export-title')) || 'Control Semanal de Productores',
       subtitle: (t && t.getAttribute('data-export-subtitle')) || '',
-      filename: (t && t.getAttribute('data-export-filename')) || 'Control_Semanal_Productores'
+      filename: (t && t.getAttribute('data-export-filename')) || 'Control_Semanal_Productores',
+      note: (t && t.getAttribute('data-export-note')) || ''
     };
   }
 
@@ -125,7 +126,7 @@
    * queda alineado con la planilla. Los montos son números con formato; los colspan se combinan.
    * @param {Array<{titulo?:string, s:object}>} bloques
    */
-  function hojaExcel(bloques, titulo, subtitulo) {
+  function hojaExcel(bloques, titulo, subtitulo, nota) {
     var aoa = [[titulo]];
     if (subtitulo) aoa.push([subtitulo]);
     var formatoCelda = {};
@@ -133,7 +134,7 @@
     var principal = bloques[0].s.formatos;
     var anchos = principal.map(function (fmt) { return ANCHO_XLSX[fmt] || 12; });
 
-    bloques.forEach(function (b) {
+    bloques.forEach(function (b, bi) {
       aoa.push([]);
       if (b.titulo) aoa.push([b.titulo]);
       var s = b.s;
@@ -143,7 +144,7 @@
           if (c.relleno) return null;
           if (c.span > 1) merges.push({ s: { r: idx, c: i }, e: { r: idx, c: i + c.span - 1 } });
           var fmt = s.formatos[i] || 'texto';
-          if (!numerica || !NUMERICOS[fmt]) return c.texto;
+          if (!numerica || !NUMERICOS[fmt]) return c.nota ? (c.texto + '\n' + c.nota) : c.texto;
           var n = aNumero(c.texto, c.esInput);
           if (n === null) return c.texto;
           formatoCelda[idx + ':' + i] = FORMATOS_XLSX[fmt];
@@ -152,6 +153,7 @@
       }
       s.head.forEach(function (r) { fila(r, false); });
       s.body.concat(s.foot).forEach(function (r) { fila(r, true); });
+      if (bi === 0 && nota) aoa.push([nota]);
     });
 
     var ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -163,7 +165,8 @@
     bloques[0].s.body.forEach(function (r) {
       r.forEach(function (c, col) {
         if ((principal[col] || 'texto') === 'texto' && !c.relleno && c.span === 1) {
-          anchos[col] = Math.max(anchos[col], Math.min(String(c.texto).length + 2, 42));
+          var visible = c.nota ? c.texto + ' ' + c.nota : c.texto;
+          anchos[col] = Math.max(anchos[col], Math.min(String(visible).length + 2, 42));
         }
       });
     });
@@ -187,7 +190,7 @@
     var bloques = [{ s: s }];
     var resumen = document.getElementById('tblResumenLeche');
     if (resumen) bloques.push({ titulo: 'Resumen Diario de Leche', s: tableSections(resumen) });
-    XLSX.utils.book_append_sheet(wb, hojaExcel(bloques, c.title, c.subtitle), 'Control semanal');
+    XLSX.utils.book_append_sheet(wb, hojaExcel(bloques, c.title, c.subtitle, c.note), 'Control semanal');
     var nombre = c.filename + '.xlsx';
     entregar(
       { nombre: nombre, base64: XLSX.write(wb, { bookType: 'xlsx', type: 'base64' }), mime: MIME_XLSX },
@@ -263,11 +266,19 @@
       margin: { left: 10, right: 10 }
     });
     var resumen = document.getElementById('tblResumenLeche');
+    var yNota = (doc.lastAutoTable && doc.lastAutoTable.finalY ? doc.lastAutoTable.finalY : 24) + 6;
+    if (c.note) {
+      doc.setFontSize(8);
+      doc.setTextColor(80);
+      var lineasNota = doc.splitTextToSize(c.note, 400);
+      doc.text(lineasNota, 14, yNota);
+      yNota += lineasNota.length * 4;
+    }
     if (resumen) {
       var res = tableSections(resumen);
       if (res.head.length) {
         var principal = doc.lastAutoTable;
-        var y = (principal && principal.finalY ? principal.finalY : 30) + 8;
+        var y = (c.note ? yNota : (principal && principal.finalY ? principal.finalY : 30)) + 8;
         // Mismos anchos que la planilla: cada día del resumen cae bajo el mismo día de arriba.
         var mismos = {};
         (principal ? principal.columns : []).forEach(function (col, i) { mismos[i] = { cellWidth: col.width }; });

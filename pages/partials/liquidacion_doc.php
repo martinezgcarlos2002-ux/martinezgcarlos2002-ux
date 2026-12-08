@@ -145,7 +145,7 @@ $empresaNombre = marca()['nombre_empresa'];
           <td class="text-muted"><?= $i + 1 ?></td>
           <td><?= e($fecha((string) $pago['fecha'])) ?></td>
           <td><?= e($tiposPago[(string) $pago['tipo']] ?? (string) $pago['tipo']) ?></td>
-          <td><?= e(trim((string) (($pago['referencia'] ?? '') !== '' ? $pago['referencia'] : ($pago['descripcion'] ?? ''))) ?: '—') ?></td>
+          <td><?= e(Compartir::detallePago($pago)) ?></td>
           <td class="text-end fw-semibold"><?= e($usd($pago['monto_usd'])) ?></td>
           <?php if ($conTasa): ?><td class="text-end text-muted"><?= e($bs($pago['monto_usd'])) ?></td><?php endif; ?>
         </tr>
