@@ -169,7 +169,7 @@ final class CobranzasController
             $errors['metodo_pago'] = 'Selecciona el método de pago.';
         }
         if (in_array($metodo, ['pago_movil', 'transferencia'], true) && $referencia === '') {
-            $errors['referencia'] = 'La referencia es obligatoria para pago móvil y transferencia.';
+            $errors['referencia'] = 'La referencia es obligatoria para Transferencia y Pago Móvil.';
         }
         if ($errors) {
             flash('error', implode(' ', $errors));

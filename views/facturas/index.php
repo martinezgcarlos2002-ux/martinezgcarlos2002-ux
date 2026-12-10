@@ -16,9 +16,7 @@ declare(strict_types=1);
  * @var list<array<string, mixed>> $devoluciones
  * @var list<string> $metodos
  * @var float|null $tasa
- * @var string|null $saldoAFavor
  */
-$saldoAFavor = $saldoAFavor ?? null;
 $endpoints = [
     'inicio'           => url('facturas'),
     'numero'           => url('facturas_numero'),
@@ -59,9 +57,6 @@ layout_start('Control de Facturas', 'facturas');
     <div>
       <h1 class="h5 mb-0"><i class="bi bi-receipt-cutoff"></i> Control de Facturas de Clientes</h1>
       <div class="small text-muted">Módulo independiente</div>
-      <?php if ($saldoAFavor !== null): ?>
-      <div class="mt-2"><span class="badge text-bg-success">Saldo a favor: $<?= e(number_format((float) $saldoAFavor, 2, '.', ',')) ?></span></div>
-      <?php endif; ?>
     </div>
     <div class="d-flex flex-wrap gap-2 align-items-center">
       <?php if ($puedeCrear): ?>
@@ -76,7 +71,7 @@ layout_start('Control de Facturas', 'facturas');
           <div class="menu-opciones-grupo">Acciones</div>
           <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#modalCliente"><i class="bi bi-plus-lg"></i> Cliente</button>
           <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#modalPagoRapido"><i class="bi bi-lightning-charge-fill"></i> Pago rápido</button>
-          <button type="button" class="btn btn-sm btn-info text-white" data-bs-toggle="modal" data-bs-target="#modalAbono"><i class="bi bi-cash-stack"></i> Abono a varias</button>
+          <button type="button" class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#modalAbono"><i class="bi bi-cash-stack"></i> Abono a varias</button>
           <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalDevolucion"><i class="bi bi-arrow-return-left"></i> Nueva devolución</button>
           <?php endif; ?>
           <div class="menu-opciones-grupo">Exportar</div>

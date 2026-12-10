@@ -76,10 +76,14 @@ final class DashboardController
             $salidas = $libro->desembolsosOperativos();
             $ingresos = (float) $caja['ingresos'] + (float) $cobrado['usd'];
             $egresos = (float) $caja['egresos'] + (float) $salidas['usd'];
+            $saldosLibro = $libro->saldosPorCuenta();
             $finanzas = [
                 'ingresos' => $this->money($ingresos),
                 'egresos'  => $this->money($egresos),
-                'balance'  => $this->money($ingresos - $egresos),
+                'balance'  => [
+                    'usd' => round((float) $saldosLibro['caja']['USD'] + (float) $saldosLibro['banco']['USD'], 2),
+                    'bs'  => round((float) $saldosLibro['caja']['VES'] + (float) $saldosLibro['banco']['VES'], 2),
+                ],
             ];
         }
 

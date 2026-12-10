@@ -896,6 +896,19 @@ layout_start('Control Productor: ' . $productor['nombre'], 'productores');
     });
   }
 
+  var pagoTipo = document.getElementById('pagoTipo');
+  var pagoRef = document.getElementById('pagoReferencia');
+  if (pagoTipo && pagoRef) {
+    var syncPagoRef = function () {
+      var banco = pagoTipo.value === 'transferencia' || pagoTipo.value === 'pago_movil';
+      pagoRef.required = banco;
+      pagoRef.setCustomValidity(banco && !pagoRef.value.trim() ? 'La referencia es obligatoria para Transferencia y Pago Móvil.' : '');
+    };
+    pagoTipo.addEventListener('change', syncPagoRef);
+    pagoRef.addEventListener('input', syncPagoRef);
+    syncPagoRef();
+  }
+
   var anular = document.getElementById('modalAnularPago');
   if (anular) {
     anular.addEventListener('show.bs.modal', function (ev) {

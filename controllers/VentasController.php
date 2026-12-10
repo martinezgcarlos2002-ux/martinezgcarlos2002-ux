@@ -255,7 +255,7 @@ final class VentasController
         $descripcion = trim(post_string('descripcion_pago', 255));
         if (in_array($metodo, ['pago_movil', 'transferencia'], true)) {
             if ($referencia === '') {
-                $errors['referencia'] = 'La referencia es obligatoria para Pago Móvil y Transferencia.';
+                $errors['referencia'] = 'La referencia es obligatoria para Transferencia y Pago Móvil.';
             }
             if ($descripcion === '') {
                 $errors['descripcion_pago'] = 'La descripción es obligatoria para Pago Móvil y Transferencia.';

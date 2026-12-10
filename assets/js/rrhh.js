@@ -343,6 +343,14 @@
         if (!tercero || !semana || !tercero.value || !semana.value) {
           ev.preventDefault();
           window.alert('Elige la semana en el botón Entregar. Este cuadro no sabe a qué tercero pagarle.');
+          return;
+        }
+        var metodo = document.getElementById('entMetodo');
+        var ref = document.getElementById('entRef');
+        var banco = metodo && (metodo.value === 'transferencia' || metodo.value === 'pago_movil');
+        if (banco && ref && !ref.value.trim()) {
+          ev.preventDefault();
+          window.alert('La referencia es obligatoria para Transferencia y Pago Móvil.');
         }
       });
     }

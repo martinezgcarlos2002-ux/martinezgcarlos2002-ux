@@ -13,7 +13,7 @@ final class FinanzasController
     }
 
     /**
-     * Ingresos y egresos respetan el filtro; el balance y los saldos por cuenta son siempre globales.
+     * Ingresos y egresos respetan el filtro. El balance de la tarjeta es solo el libro de caja_movimientos.
      * Los ingresos suman la caja vigente y los cobros de facturas. Los egresos suman la caja vigente
      * más liquidaciones a productores, fletes pagados y nóminas pagadas que aún no tienen asiento.
      */
@@ -26,7 +26,6 @@ final class FinanzasController
         view('finanzas', [
             'filtros'     => $filtros,
             'totales'     => $this->caja->totales($filtros),
-            'global'      => $this->caja->totales(),
             'saldos'      => $this->caja->saldosPorCuenta(),
             'movimientos' => $this->caja->listar($filtros),
             'tasa'        => TasaCambio::vigente(get_db()),

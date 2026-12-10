@@ -224,6 +224,7 @@ final class CxCService
     {
         $montoC = self::centavos($monto, 'monto');
         self::validarMetodo($metodo);
+        self::validarReferencia($metodo, $ref);
         [$tasaCambio, $montoBs] = self::normalizarTasa($tasaCambio, $montoBs, $montoC);
 
         return Database::transaction(function () use ($facturaId, $montoC, $fecha, $metodo, $ref, $notas, $userId, $tasaCambio, $montoBs): array {
@@ -278,6 +279,7 @@ final class CxCService
         }
         $montoC = self::centavos($monto, 'monto');
         self::validarMetodo($metodo);
+        self::validarReferencia($metodo, $ref);
         [$tasaCambio, $montoBs] = self::normalizarTasa($tasaCambio, $montoBs, $montoC);
 
         return Database::transaction(function () use ($clienteId, $montoC, $fecha, $metodo, $ref, $notas, $userId, $tasaCambio, $montoBs): array {
@@ -319,6 +321,7 @@ final class CxCService
     {
         $restoC = self::centavos($montoTotalAbono, 'monto');
         self::validarMetodo($metodo);
+        self::validarReferencia($metodo, $ref);
         [$tasaCambio, $montoBs] = self::normalizarTasa($tasaCambio, $montoBs, $restoC);
 
         return Database::transaction(function () use ($clienteId, $restoC, $fecha, $metodo, $ref, $notas, $userId, $tasaCambio, $montoBs): array {
@@ -1386,6 +1389,16 @@ final class CxCService
     {
         if (!in_array($metodo, self::METODOS_MANUALES, true) && $metodo !== 'saldo_favor') {
             throw new ValidationException(['metodo' => 'Método de pago inválido.']);
+        }
+    }
+
+    /** Solo Transferencia y Pago Móvil identifican la operación en el banco. El resto puede ir sin referencia. */
+    private static function validarReferencia(string $metodo, ?string $ref): void
+    {
+        if (in_array($metodo, ['transferencia', 'pago_movil'], true) && ($ref === null || trim($ref) === '')) {
+            throw new ValidationException([
+                'referencia' => 'La referencia es obligatoria para Transferencia y Pago Móvil.',
+            ]);
         }
     }
 

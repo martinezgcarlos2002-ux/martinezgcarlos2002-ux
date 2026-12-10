@@ -547,7 +547,7 @@ final class Gas
         $tasa = self::tasa($in['tasa_bs_por_usd'] ?? '', 'tasa_bs_por_usd');
         $referencia = self::opcional($in['referencia'] ?? '', 40);
         if (in_array($metodo, ['pago_movil', 'transferencia'], true) && $referencia === null) {
-            throw new ValidationException(['referencia' => 'Indica la referencia de la operación.']);
+            throw new ValidationException(['referencia' => 'La referencia es obligatoria para Transferencia y Pago Móvil.']);
         }
         $cuenta = $metodo === 'efectivo' ? 'caja' : ($metodo === 'otro'
             ? ((string) ($in['cuenta'] ?? 'banco') === 'caja' ? 'caja' : 'banco')

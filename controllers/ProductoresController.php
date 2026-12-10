@@ -1393,7 +1393,7 @@ final class ProductoresController
 
         $referencia = post_string('referencia', 40);
         if ($tipo !== null && PagoProductor::requiereReferencia($tipo) && $referencia === '') {
-            $errors['referencia'] = sprintf('La referencia es obligatoria para %s.', PagoProductor::TIPOS[$tipo]);
+            $errors['referencia'] = 'La referencia es obligatoria para Transferencia y Pago Móvil.';
         }
 
         if ($errors) {
@@ -1437,7 +1437,7 @@ final class ProductoresController
         }
         $referencia = post_string('referencia', 40);
         if ($tipo !== null && PagoProductor::requiereReferencia($tipo) && $referencia === '') {
-            $errors['referencia'] = sprintf('La referencia es obligatoria para %s.', PagoProductor::TIPOS[$tipo]);
+            $errors['referencia'] = 'La referencia es obligatoria para Transferencia y Pago Móvil.';
         }
         $firma = post_string('firma', 2000);
         if (!preg_match('/^(\d{4}-\d{2}-\d{2}:\d+\|)*activa:\d+$/', $firma)) {

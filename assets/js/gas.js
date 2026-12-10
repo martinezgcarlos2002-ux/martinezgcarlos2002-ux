@@ -625,9 +625,13 @@
   function syncPago() {
     var metodo = document.getElementById('pagoMetodo').value;
     document.getElementById('pagoCuentaWrap').hidden = metodo !== 'otro';
-    document.getElementById('pagoRef').required = metodo === 'pago_movil' || metodo === 'transferencia';
+    var ref = document.getElementById('pagoRef');
+    var banco = metodo === 'pago_movil' || metodo === 'transferencia';
+    ref.required = banco;
+    ref.setCustomValidity(banco && ref.value.trim() === '' ? 'La referencia es obligatoria para Transferencia y Pago Móvil.' : '');
   }
   document.getElementById('pagoMetodo').addEventListener('change', syncPago);
+  document.getElementById('pagoRef').addEventListener('input', syncPago);
 
   document.getElementById('formPago').addEventListener('submit', async function (ev) {
     ev.preventDefault();

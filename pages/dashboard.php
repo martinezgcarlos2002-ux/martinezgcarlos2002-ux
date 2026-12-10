@@ -14,8 +14,17 @@ $enlacesDeuda = [
     'Transporte'  => ['p' => 'transportistas', 'q' => ['filtro' => 'con_deuda']],
 ];
 
-$usd = static fn (array $m): string => '$' . num($m['usd']);
-$bs = static fn (array $m): string => 'Bs. ' . ($m['bs'] === null ? '—' : num($m['bs']));
+$usd = static function (array $m): string {
+    $v = (float) $m['usd'];
+    return ($v < 0 ? '-' : '') . '$' . num(abs($v));
+};
+$bs = static function (array $m): string {
+    if ($m['bs'] === null) {
+        return 'Bs. —';
+    }
+    $v = (float) $m['bs'];
+    return ($v < 0 ? '-' : '') . 'Bs. ' . num(abs($v));
+};
 
 layout_start('Dashboard', 'dashboard');
 ?>
@@ -131,7 +140,7 @@ layout_start('Dashboard', 'dashboard');
   <?php foreach ([
       ['Ingresos acumulados', 'bi-arrow-down-circle-fill', '',            'text-success', $finanzas['ingresos']],
       ['Egresos acumulados',  'bi-arrow-up-circle-fill',   'accent-red',  'text-danger',  $finanzas['egresos']],
-      ['Balance de caja',     'bi-graph-up-arrow',         'accent-navy', $finanzas['balance']['usd'] >= 0 ? 'text-success' : 'text-danger', $finanzas['balance']],
+      ['Balance del libro',   'bi-graph-up-arrow',         'accent-navy', $finanzas['balance']['usd'] >= 0 ? 'text-success' : 'text-danger', $finanzas['balance']],
   ] as [$label, $icon, $accent, $tono, $monto]): ?>
   <div class="col-md-4">
     <div class="card stat-card text-center <?= e($accent) ?>">

@@ -342,6 +342,20 @@
       return err;
     }
 
+    referenciaBancaria(metodo, input) {
+      var banco = metodo === 'transferencia' || metodo === 'pago_movil';
+      var vacia = !input || String(input.value || '').trim() === '';
+      if (input) {
+        input.required = banco;
+        input.setCustomValidity(banco && vacia ? 'La referencia es obligatoria para Transferencia y Pago Móvil.' : '');
+      }
+      return banco && vacia ? 'La referencia es obligatoria para Transferencia y Pago Móvil.' : '';
+    }
+
+    syncReferencia(select, input) {
+      this.referenciaBancaria(select ? select.value : '', input);
+    }
+
     validarFormulario(form) {
       var err = {};
       var self = this;
@@ -1381,6 +1395,8 @@
         e.preventDefault();
         var f = self.factura(formPago.elements.factura_id.value);
         var extra = self.validarFormulario(formPago);
+        var refPago = self.referenciaBancaria(formPago.elements.metodo.value, $('#pagoRef'));
+        if (refPago) extra.referencia = refPago;
         if (f && self.num($('#pagoMonto').value) > self.saldo(f) + 0.009) extra.monto = 'El pago supera el saldo de la factura (' + self.money(self.saldo(f)) + ').';
         var cli = f ? self.cliente(f.cliente_id) : null;
         if (formPago.elements.metodo.value === 'saldo_favor') {
@@ -1391,6 +1407,7 @@
         self.enviar(formPago, 'pago', null, extra);
       });
       $('#pagoMetodo').addEventListener('change', function () {
+        self.syncReferencia(this, $('#pagoRef'));
         var f = self.factura(formPago.elements.factura_id.value);
         var cli = f ? self.cliente(f.cliente_id) : null;
         self.limitarMontoSaldoFavor($('#pagoMetodo'), $('#pagoMonto'), cli ? Number(cli.credito || 0) : 0, f ? self.saldo(f) : null);
@@ -1433,6 +1450,7 @@
         self.previewAbono();
       });
       $('#abonoMetodo').addEventListener('change', function () {
+        self.syncReferencia(this, $('#abonoRef'));
         var c = self.cliente($('#abonoCliente').value);
         self.limitarMontoSaldoFavor($('#abonoMetodo'), $('#abonoMonto'), c ? Number(c.credito || 0) : 0, c ? self.resumenCliente(c.id).saldo : null);
         var esFavor = this.value === 'saldo_favor';
@@ -1444,6 +1462,8 @@
       formAbono.addEventListener('submit', function (e) {
         e.preventDefault();
         var extra = self.validarFormulario(formAbono);
+        var refAbono = self.referenciaBancaria(formAbono.elements.metodo.value, $('#abonoRef'));
+        if (refAbono) extra.referencia = refAbono;
         if (formAbono.elements.metodo.value === 'saldo_favor') {
           var cAb = self.cliente($('#abonoCliente').value);
           var favorAb = cAb ? Number(cAb.credito || 0) : 0;

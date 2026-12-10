@@ -5,7 +5,6 @@ declare(strict_types=1);
  * Finanzas / Caja.
  * @var array{q:string, tipo:?string, desde:?string, hasta:?string} $filtros
  * @var array $totales       ingresos/egresos del filtro
- * @var array $global        balance total del libro
  * @var array<string, array<string, string>> $saldos   [cuenta][moneda]
  * @var list<array> $movimientos
  * @var array{id:int, tasa:float, vigente_desde:string}|null $tasa
@@ -18,7 +17,9 @@ declare(strict_types=1);
  */
 $usd = static fn (mixed $v): string => ((float) $v < 0 ? '-' : '') . '$' . num(abs((float) $v));
 $bs = static fn (mixed $v): string => ((float) $v < 0 ? '-' : '') . 'Bs. ' . num(abs((float) $v));
-$balancePositivo = (float) $global['balance_usd'] >= 0;
+$libroUsd = (float) $saldos['caja']['USD'] + (float) $saldos['banco']['USD'];
+$libroBs = (float) $saldos['caja']['VES'] + (float) $saldos['banco']['VES'];
+$balancePositivo = $libroUsd >= 0;
 $hayFiltro = $filtros['q'] !== '' || $filtros['tipo'] !== null || $filtros['desde'] !== null || $filtros['hasta'] !== null;
 
 $origenForm = isset($old['descripcion']) ? 'movimiento' : (isset($old['tasa']) ? 'tasa' : null);
@@ -47,16 +48,21 @@ layout_start('Finanzas / Caja', 'finanzas');
       </div>
     </div>
   </div>
-  <div class="col-6 col-xl-3">
+  <div class="col-12 col-md-6 col-xl-3">
     <div class="card h-100 text-center">
       <div class="card-body py-3">
-        <div class="kpi-num <?= $balancePositivo ? 'kpi-ok' : 'kpi-deuda' ?>"><?= e($usd($global['balance_usd'])) ?></div>
-        <div class="fs-5 fw-semibold text-secondary"><?= e($bs($global['balance_bs'])) ?></div>
-        <div class="text-muted small mt-1">Balance</div>
-        <div class="d-flex justify-content-center gap-2 small mt-1">
-          <?php foreach ($cuentas as $clave => $etiqueta): $s = (float) $saldos[$clave]['USD']; ?>
-            <span class="badge <?= $s < 0 ? 'text-bg-danger' : 'text-bg-light border' ?>" title="<?= e($etiqueta) ?>: <?= e($bs($saldos[$clave]['VES'])) ?> en bolívares">
-              <?= e($clave === 'caja' ? 'Caja' : 'Banco') ?> <?= e($usd($s)) ?>
+        <div class="kpi-num <?= $balancePositivo ? 'kpi-ok' : 'kpi-deuda' ?>"><?= e($usd($libroUsd)) ?></div>
+        <div class="fs-5 fw-semibold <?= $libroBs < 0 ? 'text-danger' : 'text-secondary' ?>"><?= e($bs($libroBs)) ?></div>
+        <div class="text-muted small mt-1">Balance del libro (Caja + Banco)</div>
+        <div class="d-flex flex-wrap justify-content-center gap-1 small mt-2">
+          <?php foreach (['caja' => 'Caja', 'banco' => 'Banco'] as $clave => $etiqueta):
+              $u = (float) $saldos[$clave]['USD'];
+              $b = (float) $saldos[$clave]['VES'];
+          ?>
+            <span class="badge text-bg-light border text-wrap fw-normal">
+              <span class="fw-semibold"><?= e($etiqueta) ?></span>
+              <span class="<?= $u < 0 ? 'text-danger' : 'text-success' ?>"><?= e($usd($u)) ?></span>
+              · <span class="<?= $b < 0 ? 'text-danger' : '' ?>"><?= e($bs($b)) ?></span>
             </span>
           <?php endforeach; ?>
         </div>

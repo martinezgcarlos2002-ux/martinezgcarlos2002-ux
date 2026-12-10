@@ -519,8 +519,13 @@ body.sidebar-abierto .sidebar-overlay { display: block; }
   border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b;
   font-size: .8125rem; font-weight: 600; line-height: 1.2; cursor: pointer;
 }
-.menu-opciones-btn:hover, .menu-opciones-btn:focus-visible { background: #f8fafc; border-color: #94a3b8; }
+.menu-opciones-btn:hover,
+.menu-opciones-btn:focus,
+.menu-opciones-btn:focus-visible,
+.menu-opciones-btn:active { background: #f8fafc; border-color: #94a3b8; color: #1e293b; }
 .menu-opciones-btn:focus-visible { outline: 3px solid rgba(30, 58, 95, .28); outline-offset: 1px; }
+.menu-opciones-btn i,
+.menu-opciones-btn .bi { color: inherit; }
 .menu-opciones-btn .bi-chevron-down { font-size: .7rem; transition: transform .15s ease; }
 .menu-opciones-btn[aria-expanded="true"] .bi-chevron-down { transform: rotate(180deg); }
 .menu-opciones-panel {
@@ -538,15 +543,42 @@ body.sidebar-abierto .sidebar-overlay { display: block; }
 .menu-opciones-panel a,
 .menu-opciones-panel button,
 .menu-opciones-panel .btn {
+  --bs-btn-color: #1e293b;
+  --bs-btn-hover-color: #0f172a;
+  --bs-btn-active-color: #0f172a;
+  --bs-btn-bg: transparent;
+  --bs-btn-hover-bg: #f1f5f9;
+  --bs-btn-active-bg: #e2e8f0;
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-border-color: transparent;
   display: flex; align-items: center; gap: .45rem; width: 100%;
   margin: 0; padding: .4rem .55rem; border: 0; border-radius: 8px;
-  background: transparent; color: #1e293b; font-size: .84rem; font-weight: 600;
+  background: transparent !important; background-image: none !important;
+  color: #1e293b !important; -webkit-text-fill-color: #1e293b;
+  font-size: .84rem; font-weight: 600;
   line-height: 1.25; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer;
+  box-shadow: none;
 }
 .menu-opciones-panel a:hover,
 .menu-opciones-panel button:hover,
+.menu-opciones-panel .btn:hover,
+.menu-opciones-panel a:focus,
+.menu-opciones-panel button:focus,
+.menu-opciones-panel .btn:focus,
 .menu-opciones-panel a:focus-visible,
-.menu-opciones-panel button:focus-visible { background: #f1f5f9; color: #0f172a; }
+.menu-opciones-panel button:focus-visible,
+.menu-opciones-panel .btn:focus-visible,
+.menu-opciones-panel a:active,
+.menu-opciones-panel button:active,
+.menu-opciones-panel .btn:active {
+  background: #f1f5f9 !important; background-image: none !important;
+  border-color: transparent !important; color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a; box-shadow: none;
+}
+.menu-opciones-panel a i,
+.menu-opciones-panel button i,
+.menu-opciones-panel .bi { color: inherit !important; -webkit-text-fill-color: inherit; }
 .menu-opciones-panel form { margin: 0; }
 @media (max-width: 576px) {
   .menu-opciones-btn, .menu-opciones { width: auto; flex: 0 0 auto; }

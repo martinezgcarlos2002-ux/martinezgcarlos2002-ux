@@ -41,15 +41,6 @@ final class FacturaController
     public function index(): void
     {
         $metricas = $this->cxc->obtenerMetricasDashboard();
-        $saldoAFavor = null;
-        $empresaId = $_SESSION['tenant_id'] ?? null;
-        if (Database::multiempresa() && is_int($empresaId)) {
-            try {
-                $saldoAFavor = (new SaasComercial(Database::master()))->saldoAFavor($empresaId);
-            } catch (Throwable) {
-                $saldoAFavor = null;
-            }
-        }
         view('facturas', [
             'hoy'          => date('Y-m-d'),
             'metricas'     => $metricas,
@@ -61,7 +52,6 @@ final class FacturaController
             'puedeCrear'   => has_permiso(current_user(), 'facturas', 'crear'),
             'puedeAnular'  => has_permiso(current_user(), 'facturas', 'anular'),
             'tasa'         => TasaCambio::vigente(get_db())['tasa'] ?? null,
-            'saldoAFavor'  => $saldoAFavor,
         ]);
     }
 
