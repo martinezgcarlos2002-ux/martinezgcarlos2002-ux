@@ -79,7 +79,7 @@ final class InventarioController
     public function ajustarStock(): void
     {
         $user = current_user();
-        if (!self::esAdmin($user)) {
+        if (!has_permiso($user, 'inventario', 'ajustar')) {
             $this->denegar('ajustar_stock');
         }
 

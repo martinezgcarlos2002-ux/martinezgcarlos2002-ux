@@ -20,7 +20,7 @@
  */
 'use strict';
 
-const CACHE_VERSION = 'v8';
+const CACHE_VERSION = 'v10';
 const CACHE_PREFIX = 'adara-';
 const CACHE_ESTATICO = `${CACHE_PREFIX}estatico-${CACHE_VERSION}`;
 const CACHE_PAGINAS = `${CACHE_PREFIX}paginas-${CACHE_VERSION}`;
@@ -63,7 +63,7 @@ const PRECACHE_LOCAL = [
 ].map((ruta) => new URL(ruta, BASE).href);
 
 /** Valores de ?p= que nunca se guardan: sesión, binarios y descargas. */
-const RUTAS_SIN_CACHE = /^(login|logout|olvide_clave|nueva_clave|master\w*)$|_pdf(_|$)|pdf_|imprimir|descargar|export|plantilla|respaldo/;
+const RUTAS_SIN_CACHE = /^(login|logout|olvide_clave|nueva_clave|portada|master\w*)$|_pdf(_|$)|pdf_|imprimir|descargar|export|plantilla|respaldo/;
 
 /* =====================================================================
  * Ciclo de vida

@@ -82,9 +82,14 @@ final class PlanillaRecepcionExcel
         foreach ($filas as $i => $fila) {
             $r = $primera + $i;
             $altos[$r] = 15;
+            $visible = mb_strtoupper((string) $fila['nombre']);
+            $sufijo = Productor::sufijoTexto($fila);
+            if ($sufijo !== '') {
+                $visible .= ' — ' . $sufijo;
+            }
             $porFila[$r] = [
                 self::numero($r, 0, $i + 1, 4),
-                self::texto(self::ref(1, $r), mb_strtoupper((string) $fila['nombre']), 5),
+                self::texto(self::ref(1, $r), $visible, 5),
                 self::opcional($r, 2, $fila['litros'] ?? '', 6),
                 self::opcional($r, 3, $fila['densidad'] ?? '', 6),
                 self::opcional($r, 4, $fila['faltante'] ?? '', 7),
@@ -118,7 +123,7 @@ final class PlanillaRecepcionExcel
         }
 
         $cols = '<col min="1" max="1" width="5" customWidth="1"/>'
-            . '<col min="2" max="2" width="34" customWidth="1"/>'
+            . '<col min="2" max="2" width="46" customWidth="1"/>'
             . '<col min="3" max="3" width="12" customWidth="1"/>'
             . '<col min="4" max="4" width="12" customWidth="1"/>'
             . '<col min="5" max="5" width="12" customWidth="1"/>'

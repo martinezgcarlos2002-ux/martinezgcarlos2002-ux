@@ -10,6 +10,8 @@
   var base = parseInt(badge.getAttribute('data-base') || '0', 10) || 0;
   var meta = document.querySelector('meta[name="csrf-token"]');
   var token = meta ? meta.getAttribute('content') || '' : '';
+  var intervalo = null;
+  var cada = 180000;
 
   function textoContador(total) {
     var n = base + total;
@@ -50,6 +52,7 @@
   }
 
   function cargar() {
+    if (document.hidden) return;
     fetch(raiz.getAttribute('data-url'), {
       headers: { 'Accept': 'application/json' },
       credentials: 'same-origin'
@@ -77,12 +80,33 @@
     }).catch(function () {});
   }
 
+  function detener() {
+    if (intervalo !== null) {
+      clearInterval(intervalo);
+      intervalo = null;
+    }
+  }
+
+  function programar() {
+    detener();
+    if (document.hidden) return;
+    intervalo = setInterval(cargar, cada);
+  }
+
   lista.querySelectorAll('.js-aviso-saas').forEach(function (btn) {
     btn.addEventListener('click', function () {
       marcar(btn.getAttribute('data-id'), btn.parentNode);
     });
   });
 
-  cargar();
-  setInterval(cargar, 60000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      detener();
+      return;
+    }
+    cargar();
+    programar();
+  });
+
+  programar();
 })();

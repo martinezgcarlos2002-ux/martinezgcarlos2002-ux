@@ -35,6 +35,7 @@ $fechaCorta = static fn (string $f): string => (new DateTimeImmutable($f))->form
 $user = current_user();
 $puedeCrear = has_permiso($user, 'productores', 'crear');
 $puedeEditar = has_permiso($user, 'productores', 'editar');
+$puedeReabrir = $esAdmin || has_permiso($user, 'productores', 'reabrir');
 
 $pid = (int) $productor['id'];
 $activo = (int) $productor['activo'] === 1;
@@ -97,9 +98,28 @@ layout_start('Control Productor: ' . $productor['nombre'], 'productores');
 ?>
 <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
   <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('productores')) ?>"><i class="bi bi-arrow-left"></i> Productores</a>
-  <h5 class="mb-0 text-navy fw-bold"><i class="bi bi-droplet-fill"></i> <?= e($productor['nombre']) ?></h5>
+  <h5 class="mb-0 text-navy fw-bold"><i class="bi bi-droplet-fill"></i> <?= e($productor['nombre']) ?> <?php $etiquetaCuenta = $productor; require __DIR__ . '/partials/productor_etiquetas.php'; ?></h5>
   <span class="badge <?= $activo ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= $activo ? 'Activo' : 'Archivado' ?></span>
+  <?php if ($puedeCrear && $activo): ?>
+  <a class="btn btn-sm btn-outline-primary ms-lg-auto" href="<?= e(url('productores', ['hermana' => $pid])) ?>"><i class="bi bi-plus-lg"></i> Agregar otra finca / tipo de leche</a>
+  <?php endif; ?>
 </div>
+<?php if (!empty($hermanas)): ?>
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <div class="small fw-semibold text-navy mb-1">Otras fincas / tipos de leche de este titular</div>
+    <div class="d-flex flex-wrap gap-2">
+      <?php foreach ($hermanas as $hermana): ?>
+      <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('productor_control', ['id' => (int) $hermana['id']])) ?>">
+        <?= e($hermana['nombre']) ?>
+        <?php $etiquetaCuenta = $hermana; require __DIR__ . '/partials/productor_etiquetas.php'; ?>
+        <span class="text-muted"><?= e(((float) $hermana['saldo_usd'] < 0 ? '-' : '') . '$' . num(abs((float) $hermana['saldo_usd']))) ?></span>
+      </a>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</div>
+<?php endif; ?>
 
 <div class="row g-3 mb-3">
   <div class="col-6 col-lg-3">
@@ -636,10 +656,12 @@ layout_start('Control Productor: ' . $productor['nombre'], 'productores');
               <td class="text-nowrap">
                 <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('productor_control', ['id' => $pid, 'semana' => $c['semana_inicio']])) ?>">Pagos</a>
                 <a class="btn btn-sm btn-outline-dark" href="<?= e(url('productores_liquidacion', ['id' => $pid, 'semana' => $c['semana_inicio']])) ?>" title="Liquidación de la semana"><i class="bi bi-file-earmark-pdf"></i></a>
-                <?php if ($esAdmin): ?>
+                <?php if ($puedeReabrir): ?>
                 <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#modalReabrir"
                         data-id="<?= (int) $c['id'] ?>"
                         data-semana="<?= e($fecha($c['semana_inicio']) . ' al ' . $fecha($c['semana_fin'])) ?>">Reabrir Semana</button>
+                <?php endif; ?>
+                <?php if ($esAdmin): ?>
                 <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalEditarCierre"
                         data-id="<?= (int) $c['id'] ?>"
                         data-semana="<?= e($fecha($c['semana_inicio'])) ?>"
@@ -797,9 +819,11 @@ layout_start('Control Productor: ' . $productor['nombre'], 'productores');
     </div>
   </div>
 </div>
+<?php endif; ?>
 
+<?php if ($puedeReabrir): ?>
 <!-- ============================================================
-     MODAL: Reabrir semana (solo administrador)
+     MODAL: Reabrir semana
      ============================================================ -->
 <div class="modal fade" id="modalReabrir" tabindex="-1" aria-labelledby="tituloReabrir" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -816,6 +840,8 @@ layout_start('Control Productor: ' . $productor['nombre'], 'productores');
           <p class="text-muted small">Los pagos registrados se conservan y los movimientos de caja no se modifican. La reapertura queda en auditoría.</p>
           <label class="form-label" for="rsMotivo">Motivo <span class="text-danger">*</span></label>
           <input type="text" class="form-control form-control-sm" id="rsMotivo" name="motivo" minlength="5" maxlength="255" required>
+          <label class="form-label mt-2" for="rsAutorizado">Autorizado por <?= $esAdmin ? '<span class="text-muted">(opcional)</span>' : '<span class="text-danger">*</span>' ?></label>
+          <input type="text" class="form-control form-control-sm" id="rsAutorizado" name="autorizado_por" maxlength="80"<?= $esAdmin ? '' : ' required minlength="2"' ?> placeholder="Nombre de quien autoriza">
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
@@ -825,7 +851,9 @@ layout_start('Control Productor: ' . $productor['nombre'], 'productores');
     </div>
   </div>
 </div>
+<?php endif; ?>
 
+<?php if ($esAdmin): ?>
 <!-- ============================================================
      MODAL: Anular pago (solo administrador)
      ============================================================ -->
@@ -893,6 +921,8 @@ layout_start('Control Productor: ' . $productor['nombre'], 'productores');
       document.getElementById('rsId').value = btn.getAttribute('data-id') || '';
       document.getElementById('rsSemana').textContent = btn.getAttribute('data-semana') || '';
       document.getElementById('rsMotivo').value = '';
+      var autorizado = document.getElementById('rsAutorizado');
+      if (autorizado) autorizado.value = '';
     });
   }
 

@@ -30,6 +30,16 @@ function base_path(): string
     return $base;
 }
 
+/** URL canónica del sitio público. En Hostinger sale de ADARA_APP_URL; nunca incluye claves. */
+function sitio_publico(): string
+{
+    $url = getenv('ADARA_APP_URL');
+    if (!is_string($url) || $url === '') {
+        $url = 'https://adarasystem.online/';
+    }
+    return rtrim($url, '/') . '/';
+}
+
 function url(string $page, array $query = []): string
 {
     return base_path() . 'index.php?' . http_build_query(['p' => $page] + $query);

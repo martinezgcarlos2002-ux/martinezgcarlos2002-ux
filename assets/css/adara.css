@@ -492,12 +492,17 @@ body.sidebar-abierto .sidebar-overlay { display: block; }
 .kpi-info { color: #1d4ed8; }
 .kpi-ok { color: #15803d; }
 .kpi-deuda { color: #dc2626; }
-.badge-leche {
-    background: #e7f6ec;
-    color: #1b7a3a;
+.badge-leche,
+.badge-leche-bufala,
+.badge-leche-ambar,
+.badge-leche-otro {
     font-weight: 700;
     letter-spacing: .02em;
 }
+.badge-leche { background: #e7f6ec; color: #166534; }
+.badge-leche-bufala { background: #e0e7ff; color: #3730a3; }
+.badge-leche-ambar { background: #fef3c7; color: #92400e; }
+.badge-leche-otro { background: #f3e8ff; color: #6b21a8; }
 .btn-semanal { background: #15803d; border-color: #15803d; color: #fff; }
 .btn-semanal:hover,
 .btn-semanal:focus { background: #166534; border-color: #166534; color: #fff; }
@@ -697,9 +702,16 @@ body.sidebar-abierto .sidebar-overlay { display: block; }
 .rp-barra span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #16a34a, #22c55e); transition: width .25s ease; }
 @media print { .rp-barra, .rp-barra span { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .table-masiva .nombre-prod {
-    max-width: 11rem;
+    max-width: 14rem;
     color: #1e3a5f;
     font-weight: 700;
+}
+.nombre-prod-texto { white-space: normal; }
+.nombre-prod-texto .badge,
+.lista-nombre-leche .badge { font-size: .65rem; vertical-align: middle; }
+@media print {
+    .table-masiva .nombre-prod { max-width: none; overflow: visible; }
+    .nombre-prod-texto { overflow: visible; white-space: normal; }
 }
 /* Las fechas bajo "Saldo viejo" agregan una línea: la línea base mantiene los montos de la fila a la misma altura. */
 .table-masiva > tbody > tr > td,

@@ -74,7 +74,7 @@ $detalleTabla = static function (array $detalle, bool $conFecha) use ($usd, $gui
       ?>
         <tr>
           <?php if ($conFecha): ?><td><?= e($fdt->format('d/m/Y')) ?></td><?php endif; ?>
-          <td class="fw-semibold"><?= e($dr['productor']) ?></td>
+          <td class="fw-semibold"><?= e($dr['productor']) ?> <?php $etiquetaCuenta = $dr; require __DIR__ . '/partials/productor_etiquetas.php'; ?></td>
           <td class="text-end num text-primary fw-semibold"><?= e(num($dr['litros'], 3)) ?></td>
           <td class="text-end num text-muted"><?= e($usd($dr['precio'], 4)) ?></td>
           <td class="text-end num fw-semibold"><?= e($usd($dr['subtotal'])) ?></td>
@@ -164,7 +164,7 @@ $puedeEditarHoja = $puedeCrear ?? false;
       <select class="form-select" id="fProductor" name="pid">
         <option value="0">— Todos los productores —</option>
         <?php foreach ($productores as $pl): ?>
-        <option value="<?= (int) $pl['id'] ?>"<?= $productorId === (int) $pl['id'] ? ' selected' : '' ?>><?= e($pl['nombre']) ?></option>
+        <option value="<?= (int) $pl['id'] ?>"<?= $productorId === (int) $pl['id'] ? ' selected' : '' ?>><?= e($pl['nombre']) ?><?php $sufijoLista = Productor::sufijoTexto($pl); if ($sufijoLista !== ''): ?> · <?= e($sufijoLista) ?><?php endif; ?></option>
         <?php endforeach; ?>
       </select>
     </div>
@@ -583,9 +583,10 @@ $litraje = $litraje ?? ['litros' => [], 'cortes' => []];
           <?php foreach ($productores as $i => $pl): $pid = (int) $pl['id']; ?>
           <div class="list-group-item d-flex align-items-center gap-2 py-2" data-nombre="<?= e(mb_strtolower($pl['nombre'])) ?>" data-pid="<?= $pid ?>">
             <span class="text-muted small text-nowrap">#<?= $i + 1 ?></span>
-            <span class="flex-grow-1 text-truncate fw-semibold">
+            <span class="flex-grow-1 min-w-0 fw-semibold lista-nombre-leche">
               <i class="bi bi-lock-fill text-muted js-candado d-none" title="Semana cerrada"></i>
               <?= e($pl['nombre']) ?>
+              <?php $etiquetaCuenta = $pl; require __DIR__ . '/partials/productor_etiquetas.php'; ?>
             </span>
             <span class="small text-nowrap js-estado" aria-live="polite"></span>
             <input type="number" form="formLitraje" class="form-control form-control-sm text-end inp-litros" min="0" max="100000" step="0.001" placeholder="0"

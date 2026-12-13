@@ -1,7 +1,13 @@
 <?php
 declare(strict_types=1);
 
-const RBAC_ACCIONES = ['ver', 'crear', 'editar', 'anular'];
+const RBAC_ACCIONES = ['ver', 'crear', 'editar', 'anular', 'ajustar', 'reabrir'];
+
+/** Acciones que solo tienen sentido en un módulo. El resto vale en cualquiera. */
+const RBAC_ACCION_MODULO = [
+    'ajustar' => ['inventario'],
+    'reabrir' => ['productores'],
+];
 
 /** @return array<string, array{label:string, p:string, icon:string, siempre?:bool, solo_admin?:bool, solo_maestro?:bool}> */
 function modulos(): array
@@ -64,7 +70,14 @@ function permisos_normalizar(mixed $raw): array
         if (!is_string($modulo) || !isset(modulos()[$modulo]) || !is_array($acciones)) {
             continue;
         }
-        $validas = array_values(array_intersect(RBAC_ACCIONES, $acciones));
+        $validas = [];
+        foreach (array_intersect(RBAC_ACCIONES, $acciones) as $accion) {
+            $limitados = RBAC_ACCION_MODULO[$accion] ?? null;
+            if ($limitados !== null && !in_array($modulo, $limitados, true)) {
+                continue;
+            }
+            $validas[] = $accion;
+        }
         if ($validas !== []) {
             $out[$modulo] = $validas;
         }

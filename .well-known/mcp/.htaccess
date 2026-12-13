@@ -1,0 +1,9 @@
+<Files "server-card.json">
+    Require all granted
+    ForceType application/mcp-server-card+json
+</Files>
+<IfModule mod_headers.c>
+    Header set Access-Control-Allow-Origin "*"
+    Header set Access-Control-Allow-Methods "GET, OPTIONS"
+    Header set Cache-Control "public, max-age=3600"
+</IfModule>

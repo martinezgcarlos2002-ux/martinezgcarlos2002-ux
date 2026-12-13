@@ -174,13 +174,15 @@ layout_start('Productores y Proveedores', 'productores');
           $pid = (int) $p['id'];
           $saldo = (float) $p['saldo_usd'];
           $activo = (int) $p['activo'] === 1;
+          $tipoLista = Productor::etiquetaTipo($p);
       ?>
         <tr>
           <td>
             <a class="link-productor" href="<?= e(url('productor_control', ['id' => $pid])) ?>"><?= e($p['nombre']) ?></a>
+            <?php $etiquetaCuenta = $p; $etiquetaModo = 'finca'; require __DIR__ . '/partials/productor_etiquetas.php'; ?>
             <?php if ($p['documento']): ?><div class="text-muted small"><?= e($p['documento']) ?></div><?php endif; ?>
           </td>
-          <td><span class="badge badge-leche"><i class="bi bi-droplet"></i> Leche</span></td>
+          <td class="text-nowrap"><span class="badge <?= e($tipoLista['clase']) ?>"><?= e($tipoLista['texto']) ?></span></td>
           <td class="text-muted"><?= e($p['telefono'] ?: '—') ?></td>
           <td class="text-end num"><?= e($usd($p['precio_litro_usd'], 4)) ?></td>
           <td class="text-end num fw-semibold"><?= e($usd($p['suministrado_usd'])) ?></td>
@@ -213,6 +215,10 @@ layout_start('Productores y Proveedores', 'productores');
                       data-telefono="<?= e($p['telefono'] ?? '') ?>"
                       data-correo="<?= e($p['correo'] ?? '') ?>"
                       data-direccion="<?= e($p['direccion'] ?? '') ?>"
+                      data-finca="<?= e((string) ($p['nombre_finca'] ?? '')) ?>"
+                      data-leche="<?= e((string) ($p['tipo_leche'] ?? 'vaca')) ?>"
+                      data-leche-otro="<?= e((string) ($p['tipo_leche_otro'] ?? '')) ?>"
+                      data-titular="<?= e((string) ($p['titular_id'] ?? '')) ?>"
                       data-precio="<?= e($p['precio_litro_usd']) ?>"
                       data-credito="<?= e($p['credito_dias']) ?>"
                       data-cierre="<?= e((string) $p['dia_cierre']) ?>"
@@ -253,6 +259,7 @@ layout_start('Productores y Proveedores', 'productores');
       </div>
       <form id="formProductor" method="post" action="<?= e(url('productores_nuevo')) ?>" data-action-nuevo="<?= e(url('productores_nuevo')) ?>" autocomplete="off">
         <?= csrf_field() ?>
+        <input type="hidden" id="prodTitular" name="titular_id" value="">
         <div class="modal-body">
           <div class="row g-3">
             <div class="col-md-8">
@@ -270,6 +277,22 @@ layout_start('Productores y Proveedores', 'productores');
             <div class="col-md-6">
               <label class="form-label fw-semibold" for="prodCorreo">Correo</label>
               <input type="email" class="form-control" id="prodCorreo" name="correo" maxlength="100">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="prodFinca">Nombre de finca</label>
+              <input type="text" class="form-control" id="prodFinca" name="nombre_finca" maxlength="120">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="prodLeche">Tipo de leche</label>
+              <select class="form-select" id="prodLeche" name="tipo_leche">
+                <?php foreach (Productor::TIPOS_LECHE as $claveLeche => $etiquetaLeche): ?>
+                <option value="<?= e($claveLeche) ?>"><?= e($etiquetaLeche) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div class="col-md-4 d-none" id="cajaLecheOtro">
+              <label class="form-label fw-semibold" for="prodLecheOtro">Especificar tipo</label>
+              <input type="text" class="form-control" id="prodLecheOtro" name="tipo_leche_otro" maxlength="40">
             </div>
             <div class="col-12">
               <label class="form-label fw-semibold" for="prodDireccion">Dirección</label>
@@ -362,6 +385,20 @@ layout_start('Productores y Proveedores', 'productores');
 </div>
 <?php endif; ?>
 
+<?php if (!empty($hermana)): ?>
+<button type="button" id="abrirHermana" class="d-none" data-bs-toggle="modal" data-bs-target="#modalProductor"
+        data-modo="hermana"
+        data-nombre="<?= e((string) $hermana['nombre']) ?>"
+        data-documento="<?= e((string) ($hermana['documento'] ?? '')) ?>"
+        data-telefono="<?= e((string) ($hermana['telefono'] ?? '')) ?>"
+        data-correo="<?= e((string) ($hermana['correo'] ?? '')) ?>"
+        data-direccion="<?= e((string) ($hermana['direccion'] ?? '')) ?>"
+        data-titular="<?= e((string) ($hermana['titular_id'] ?? '')) ?>"
+        data-precio="<?= e((string) $hermana['precio_litro_usd']) ?>"
+        data-credito="<?= e((string) $hermana['credito_dias']) ?>"
+        data-cierre="<?= e((string) $hermana['dia_cierre']) ?>"
+        data-tolerancia="<?= e((string) $hermana['tolerancia_pago']) ?>">Abrir finca</button>
+<?php endif; ?>
 <script src="<?= e(asset_v('js/menu_opciones.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 document.getElementById('buscador-productor').addEventListener('input', function (e) {
@@ -403,18 +440,33 @@ if (formCerrar) {
   if (selTolerancia) {
     selTolerancia.addEventListener('change', pintarTolerancia);
   }
+  var selLeche = document.getElementById('prodLeche');
+  if (selLeche) {
+    selLeche.addEventListener('change', function () {
+      document.getElementById('cajaLecheOtro').classList.toggle('d-none', selLeche.value !== 'otro');
+    });
+  }
+  var abrirHermana = document.getElementById('abrirHermana');
   if (modal) {
     var form = document.getElementById('formProductor');
     modal.addEventListener('show.bs.modal', function (ev) {
       var btn = ev.relatedTarget;
       var editar = !!btn && btn.getAttribute('data-modo') === 'editar';
-      var attr = function (name, def) { return editar ? (btn.getAttribute('data-' + name) || def) : def; };
+      var hermana = !!btn && btn.getAttribute('data-modo') === 'hermana';
+      var attr = function (name, def) { return (editar || hermana) ? (btn.getAttribute('data-' + name) || def) : def; };
 
       form.action = editar ? btn.getAttribute('data-action') : form.getAttribute('data-action-nuevo');
       document.getElementById('tituloProductor').innerHTML = editar
         ? '<i class="bi bi-pencil"></i> Editar Productor de Leche'
-        : '<i class="bi bi-droplet-fill"></i> Nuevo Productor de Leche';
+        : (hermana
+          ? '<i class="bi bi-plus-lg"></i> Otra finca / tipo de leche'
+          : '<i class="bi bi-droplet-fill"></i> Nuevo Productor de Leche');
       document.getElementById('prodNombre').value = attr('nombre', '');
+      document.getElementById('prodFinca').value = hermana ? '' : attr('finca', '');
+      document.getElementById('prodLeche').value = hermana ? 'bufala' : (attr('leche', 'vaca') || 'vaca');
+      document.getElementById('prodLecheOtro').value = hermana ? '' : attr('leche-otro', '');
+      document.getElementById('prodTitular').value = attr('titular', '');
+      document.getElementById('cajaLecheOtro').classList.toggle('d-none', document.getElementById('prodLeche').value !== 'otro');
       document.getElementById('prodDocumento').value = attr('documento', '');
       document.getElementById('prodTelefono').value = attr('telefono', '');
       if (window.AdaraContacto) {
@@ -437,6 +489,9 @@ if (formCerrar) {
         el.querySelectorAll('input, select').forEach(function (f) { f.disabled = !editar; });
       });
     });
+  }
+  if (abrirHermana) {
+    document.addEventListener('DOMContentLoaded', function () { abrirHermana.click(); });
   }
 
   var borrar = document.getElementById('modalEliminar');

@@ -132,7 +132,12 @@ final class Compartir
         $conTasa = $tasa !== null && (float) $tasa > 0;
         $l = self::cabecera();
         $l[] = '*Liquidación de leche*';
-        $l[] = 'Productor: ' . self::limpio($p['nombre']) . (!empty($p['documento']) ? ' (' . self::limpio($p['documento']) . ')' : '');
+        $nombreVisible = self::limpio($p['nombre']);
+        $sufijo = Productor::sufijoTexto($p);
+        if ($sufijo !== '') {
+            $nombreVisible .= ' · ' . $sufijo;
+        }
+        $l[] = 'Productor: ' . $nombreVisible . (!empty($p['documento']) ? ' (' . self::limpio($p['documento']) . ')' : '');
         $l[] = 'Período: ' . self::fecha($desde) . ' al ' . self::fecha($hasta);
         $l[] = '';
         $l[] = 'Litros entregados: *' . num($doc['litros'], 1) . ' L* en ' . count($doc['entregas']) . ' entrega' . (count($doc['entregas']) === 1 ? '' : 's');
@@ -353,7 +358,7 @@ final class Compartir
             'partes'    => [
                 [
                     'etiqueta' => 'Productor',
-                    'valor'    => self::limpio($p['nombre'] ?? ''),
+                    'valor'    => self::limpio($p['nombre'] ?? '') . (($sufijoDoc = Productor::sufijoTexto($p)) !== '' ? ' · ' . $sufijoDoc : ''),
                     'lineas'   => self::lineasPersona($p),
                 ],
                 [

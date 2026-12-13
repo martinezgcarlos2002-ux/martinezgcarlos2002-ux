@@ -71,6 +71,7 @@ function layout_start(string $title, string $active = ''): void
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b1f33">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="<?= e(base_path()) ?>manifest.webmanifest">
@@ -450,7 +451,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script src="<?= e(asset_v('js/descargas_app.js')) ?>"></script>
 <script src="<?= e(asset_v('js/apk_descarga.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
 <?php if ($user && Database::multiempresa() && is_int($_SESSION['tenant_id'] ?? null)): ?>
-<script src="<?= e(asset_v('js/avisos_cliente.js')) ?>"></script>
+<script src="<?= e(asset_v('js/avisos_cliente.js')) ?>" nonce="<?= e(csp_nonce()) ?>"></script>
 <?php endif; ?>
 <script nonce="<?= e(csp_nonce()) ?>">
 // La flecha Atrás puede restaurar la página desde la memoria del navegador aunque las cabeceras prohíban caché.

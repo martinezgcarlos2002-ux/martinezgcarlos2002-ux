@@ -11,6 +11,7 @@ $enApp = en_app_android();
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b1f33">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="<?= e(base_path()) ?>manifest.webmanifest">

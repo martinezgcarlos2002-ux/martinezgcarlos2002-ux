@@ -8,6 +8,26 @@ declare(strict_types=1);
  * Cualquier valor de p que no esté aquí responde 404: nunca se incluye un archivo a partir de la URL.
  */
 return [
+    'portada' => [
+        'publica' => true,
+        'GET'     => [PortadaController::class, 'index'],
+    ],
+    'aviso_legal' => [
+        'publica' => true,
+        'GET'     => [PortadaController::class, 'avisoLegal'],
+    ],
+    // Descripción pública para agentes. No abre datos de empresas.
+    'mcp' => [
+        'publica' => true,
+        'GET'     => [PortadaController::class, 'mcp'],
+        'POST'    => [PortadaController::class, 'mcp'],
+        'OPTIONS' => [PortadaController::class, 'mcp'],
+    ],
+    'mcp_card' => [
+        'publica' => true,
+        'GET'     => [PortadaController::class, 'mcpCard'],
+        'OPTIONS' => [PortadaController::class, 'mcpCard'],
+    ],
     'login' => [
         'publica' => true,
         'GET'     => [AuthController::class, 'showLogin'],
@@ -250,7 +270,7 @@ return [
     ],
     'productores_reabrir_semana' => [
         'modulo'  => 'productores',
-        'accion'  => 'editar',
+        'accion'  => 'reabrir',
         'POST'    => [ProductoresController::class, 'reabrirSemana'],
     ],
     // Temporal: exige rol admin en el controlador. Se retira cuando Finanzas gestione las tasas.
@@ -375,7 +395,7 @@ return [
     ],
     'inventario_ajuste' => [
         'modulo'  => 'inventario',
-        'accion'  => 'editar',
+        'accion'  => 'ajustar',
         'POST'    => [InventarioController::class, 'ajustarStock'],
     ],
     'almacenes_nuevo' => [

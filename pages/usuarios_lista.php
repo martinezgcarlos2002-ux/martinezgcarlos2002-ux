@@ -11,7 +11,10 @@ declare(strict_types=1);
  * @var array<string, string> $old
  * @var array<string, string> $errors
  */
-$etiquetasAccion = ['ver' => 'Ver', 'crear' => 'Crear', 'editar' => 'Editar', 'anular' => 'Anular'];
+$etiquetasAccion = [
+    'ver' => 'Ver', 'crear' => 'Crear', 'editar' => 'Editar', 'anular' => 'Anular',
+    'ajustar' => 'Ajustar', 'reabrir' => 'Reabrir',
+];
 $modoForm = isset($old['id']) && $old['id'] !== '' ? 'editar' : (isset($old['email']) ? 'nuevo' : null);
 
 layout_start('Usuarios del Sistema', 'usuarios');
@@ -217,7 +220,16 @@ layout_start('Usuarios del Sistema', 'usuarios');
                 <label class="form-check-label fw-semibold" for="perm-<?= e($clave) ?>"><?= e($modulo['label']) ?></label>
               </div>
               <div class="d-flex flex-wrap gap-3 ps-4">
-                <?php foreach ($acciones as $accion): ?>
+                <?php
+                  $accionesFila = array_values(array_filter(
+                      $acciones,
+                      static function (string $accion) use ($clave): bool {
+                          $limitados = RBAC_ACCION_MODULO[$accion] ?? null;
+                          return $limitados === null || in_array($clave, $limitados, true);
+                      }
+                  ));
+                ?>
+                <?php foreach ($accionesFila as $accion): ?>
                 <div class="form-check form-check-inline m-0">
                   <input class="form-check-input js-accion" type="checkbox" form="formPermisos"
                          name="permisos[<?= e($clave) ?>][]" value="<?= e($accion) ?>" id="perm-<?= e($clave) ?>-<?= e($accion) ?>">

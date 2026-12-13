@@ -106,7 +106,10 @@ final class Produccion
         return $out;
     }
 
-    /** El precio se congela al registrar: cambiarlo en inventario no altera el total de días pasados. */
+    /**
+     * El precio se congela al registrar: cambiarlo en inventario no altera el total de días pasados.
+     * En Tobos (Guayanés), $empaques son piezas totales, no tobos de 20 kg.
+     */
     public function crearLinea(string $fecha, int $productoId, string $cantidad, string $precioUnitUsd, int $usuarioId, int $empaques = 0, ?string $pesoBruto = null, string $taraUnitaria = '0.000', string $taraTotal = '0.000'): int
     {
         $stmt = $this->db->prepare(

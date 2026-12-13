@@ -214,7 +214,8 @@ layout_start('Nueva venta', 'ventas');
     </td>
     <td class="text-center"><small class="stock-disp text-muted">—</small></td>
     <td>
-      <input type="number" class="form-control form-control-sm text-center inp-emp d-none" min="1" step="1" value="1">
+      <input type="number" class="form-control form-control-sm text-center inp-emp d-none" min="0" step="1" value="0" aria-label="Envases">
+      <div class="cw-hint js-emp-lbl d-none"></div>
     </td>
     <td>
       <div class="cw-inputs js-cw d-none">
@@ -325,11 +326,20 @@ layout_start('Nueva venta', 'ventas');
     var precio = parseFloat(tr.querySelector('.inp-precio').value) || 0;
     var disp = tr.querySelector('.stock-disp');
     var catchW = !!(p && p.unidad_secundaria);
-    var tara = catchW && TARA ? TARA.unitaria(p.unidad_secundaria, taraSel.value) : 0;
+    var esTobos = catchW && p.unidad_secundaria === 'Tobos';
+    var tara = 0;
+    if (esTobos && TARA) tara = TARA.taraTobos(emp);
+    else if (catchW && TARA) tara = TARA.unitaria(p.unidad_secundaria, taraSel.value);
     var bruto = TARA ? TARA.parse(brutoInp.value) : (parseFloat(brutoInp.value) || 0);
     var neto = catchW && TARA ? TARA.neto(bruto, emp, tara) : (parseFloat(cantInp.value) || 0);
+    var empLbl = tr.querySelector('.js-emp-lbl');
     empInp.classList.toggle('d-none', !catchW);
-    empInp.required = catchW;
+    empInp.required = catchW && !esTobos;
+    empInp.min = esTobos ? '0' : '1';
+    if (empLbl) {
+      empLbl.classList.toggle('d-none', !esTobos);
+      empLbl.textContent = esTobos ? 'Tobos en balanza (0 si es pieza suelta)' : '';
+    }
     cwBox.classList.toggle('d-none', !catchW);
     cantInp.classList.toggle('d-none', catchW);
     cantInp.required = !catchW;
@@ -342,10 +352,14 @@ layout_start('Nueva venta', 'ventas');
       netoLbl.classList.toggle('is-bad', bruto > 0 && neto <= 0);
     }
     var cant = catchW ? Math.max(neto, 0) : (parseFloat(cantInp.value) || 0);
-    var incompleta = !p || cant <= 0 || (catchW && (emp < 1 || bruto <= 0 || neto <= 0));
+    var incompleta = !p || cant <= 0 || (esTobos && (bruto <= 0 || neto <= 0)) || (catchW && !esTobos && (emp < 1 || bruto <= 0 || neto <= 0));
     var excede = false;
     if (p) {
-      disp.textContent = p.stock + ' ' + (p.unidad_medida || p.unidad) + ' neto';
+      disp.textContent = p.stock + ' ' + (p.unidad_medida || p.unidad) + ' neto'
+        + (esTobos && p.stock_secundario > 0 ? ' · ' + (function (n) {
+            var c = Math.floor(n / 3), s = n % 3;
+            return s > 0 ? (n + ' pzas (' + c + ' tobos + ' + s + ')') : (n + ' pzas (' + c + ' tobos)');
+          })(p.stock_secundario) : '');
       disp.className = 'stock-disp ' + (p.stock <= 0 ? 'text-danger fw-bold' : 'text-success');
       excede = cant > p.stock;
     } else {
@@ -354,7 +368,7 @@ layout_start('Nueva venta', 'ventas');
     }
     cantInp.classList.toggle('is-invalid', excede);
     brutoInp.classList.toggle('is-invalid', catchW && (bruto <= 0 || neto <= 0));
-    empInp.classList.toggle('is-invalid', catchW && emp < 1);
+    empInp.classList.toggle('is-invalid', catchW && !esTobos && emp < 1);
     tr.querySelector('.subtotal').textContent = '$' + money.format(cant * precio);
     tr.dataset.excede = excede ? '1' : '0';
     tr.dataset.incompleta = incompleta ? '1' : '0';
@@ -397,7 +411,7 @@ layout_start('Nueva venta', 'ventas');
       var tr = fila(e.target);
       tr.querySelector('.inp-precio').value = p.precio.toFixed(2);
       if (p.unidad_secundaria) {
-        tr.querySelector('.inp-emp').value = '1';
+        tr.querySelector('.inp-emp').value = p.unidad_secundaria === 'Tobos' ? '0' : '1';
         tr.querySelector('.inp-cant').value = '';
         tr.querySelector('.inp-bruto').value = '';
         armarTara(tr, p.unidad_secundaria);

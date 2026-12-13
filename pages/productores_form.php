@@ -12,6 +12,28 @@ layout_start($editando ? 'Editar productor' : 'Nuevo productor', 'productores');
 <form method="post" action="<?= e($action) ?>" class="card form" novalidate>
     <?= csrf_field() ?>
     <div class="form-grid">
+        <div class="field">
+            <label for="nombre_finca">Nombre de finca</label>
+            <input type="text" id="nombre_finca" name="nombre_finca" maxlength="120"
+                   class="<?= field_class($errors, 'nombre_finca') ?>" value="<?= e($productor['nombre_finca'] ?? '') ?>">
+            <?= field_error($errors, 'nombre_finca') ?>
+        </div>
+        <div class="field">
+            <label for="tipo_leche">Tipo de leche</label>
+            <select id="tipo_leche" name="tipo_leche" class="<?= field_class($errors, 'tipo_leche') ?>">
+                <?php foreach (Productor::TIPOS_LECHE as $claveLeche => $etiquetaLeche): ?>
+                <option value="<?= e($claveLeche) ?>" <?= ($productor['tipo_leche'] ?? 'vaca') === $claveLeche ? 'selected' : '' ?>><?= e($etiquetaLeche) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <?= field_error($errors, 'tipo_leche') ?>
+        </div>
+        <div class="field" id="cajaTipoOtro">
+            <label for="tipo_leche_otro">Especificar tipo</label>
+            <input type="text" id="tipo_leche_otro" name="tipo_leche_otro" maxlength="40"
+                   class="<?= field_class($errors, 'tipo_leche_otro') ?>" value="<?= e($productor['tipo_leche_otro'] ?? '') ?>">
+            <?= field_error($errors, 'tipo_leche_otro') ?>
+        </div>
+        <input type="hidden" name="titular_id" value="<?= e($productor['titular_id'] ?? '') ?>">
         <div class="field span-2">
             <label for="nombre">Nombre *</label>
             <input type="text" id="nombre" name="nombre" maxlength="120" required
@@ -111,5 +133,15 @@ layout_start($editando ? 'Editar productor' : 'Nuevo productor', 'productores');
         <button type="submit" class="btn"><?= $editando ? 'Guardar cambios' : 'Registrar productor' ?></button>
     </div>
 </form>
+<script nonce="<?= e(csp_nonce()) ?>">
+(function () {
+  var sel = document.getElementById('tipo_leche');
+  var caja = document.getElementById('cajaTipoOtro');
+  if (!sel || !caja) return;
+  var sync = function () { caja.hidden = sel.value !== 'otro'; };
+  sel.addEventListener('change', sync);
+  sync();
+})();
+</script>
 <?php
 layout_end();

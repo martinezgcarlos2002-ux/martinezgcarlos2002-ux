@@ -67,7 +67,7 @@ $empresaNombre = marca()['nombre_empresa'];
       <tr>
         <td width="50%" class="info-box">
           <div class="label">Productor</div>
-          <div class="value"><?= e($p['nombre']) ?></div>
+          <div class="value"><?= e($p['nombre']) ?><?php $sufijoLiq = Productor::sufijoTexto($p); if ($sufijoLiq !== ''): ?> · <?= e($sufijoLiq) ?><?php endif; ?></div>
           <?php if (!empty($p['documento'])): ?><div class="sub-value">C.I. / RIF: <?= e($p['documento']) ?></div><?php endif; ?>
           <?php if (!empty($p['telefono'])): ?><div class="sub-value">Tel: <?= e($p['telefono']) ?></div><?php endif; ?>
           <?php if (!empty($p['direccion'])): ?><div class="sub-value">Dir: <?= e($p['direccion']) ?></div><?php endif; ?>

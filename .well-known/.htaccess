@@ -1,0 +1,9 @@
+# El .htaccess de la raíz niega *.json. Aquí se vuelven a abrir solo los archivos de descubrimiento.
+<Files "ai-catalog.json">
+    Require all granted
+    ForceType application/ai-catalog+json
+</Files>
+<Files "mcp.json">
+    Require all granted
+    ForceType application/json
+</Files>

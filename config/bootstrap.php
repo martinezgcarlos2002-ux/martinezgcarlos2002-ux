@@ -94,6 +94,7 @@ require_once ADARA_ROOT . '/helpers/EmpleadoArchivo.php';
 require_once ADARA_ROOT . '/helpers/Compartir.php';
 require_once ADARA_ROOT . '/services/EmailService.php';
 require_once ADARA_ROOT . '/controllers/AuthController.php';
+require_once ADARA_ROOT . '/controllers/PortadaController.php';
 require_once ADARA_ROOT . '/controllers/PasswordController.php';
 require_once ADARA_ROOT . '/controllers/DashboardController.php';
 require_once ADARA_ROOT . '/controllers/ProductoresController.php';

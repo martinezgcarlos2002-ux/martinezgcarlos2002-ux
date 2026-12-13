@@ -410,6 +410,32 @@ final class VentasController
                 continue;
             }
             $uSec = Producto::unidadSecundaria(isset($producto['unidad_secundaria']) ? (string) $producto['unidad_secundaria'] : null);
+            if ($uSec === 'Tobos') {
+                $emp = (int) ($linea['empaques'] ?? 0);
+                $brutoM = (int) ($linea['bruto_milesimas'] ?? 0);
+                if ($brutoM <= 0 || $emp < 0) {
+                    $errors["producto.$productoId"] = sprintf('Pesa el %s: indica el peso bruto de balanza.', $producto['nombre']);
+                    continue;
+                }
+                $netoTobo = Producto::netoVentaTobos($emp, Producto::desdeMilesimas($brutoM));
+                if ($netoTobo === null) {
+                    $errors["producto.$productoId"] = sprintf('El peso bruto de %s no cubre la tara de los tobos en la balanza.', $producto['nombre']);
+                    continue;
+                }
+                $pedido['lineas'][$productoId]['cantidad'] = $netoTobo['cantidad'];
+                $pedido['lineas'][$productoId]['peso_bruto'] = Producto::desdeMilesimas($brutoM);
+                $pedido['lineas'][$productoId]['tara_unitaria'] = $netoTobo['tara_unitaria'];
+                $pedido['lineas'][$productoId]['tara_total'] = $netoTobo['tara_total'];
+                if (Producto::aMilesimas((string) $producto['stock']) < Producto::aMilesimas($netoTobo['cantidad'])) {
+                    $errors["producto.$productoId"] = sprintf(
+                        'Stock neto insuficiente de %s: disponible %s kg, neto %s kg.',
+                        $producto['nombre'],
+                        num($producto['stock'], 3),
+                        num($netoTobo['cantidad'], 3)
+                    );
+                }
+                continue;
+            }
             if ($uSec !== null) {
                 $emp = (int) ($linea['empaques'] ?? 0);
                 $brutoM = (int) ($linea['bruto_milesimas'] ?? 0);
@@ -482,6 +508,7 @@ final class VentasController
                 $linea['tara_total'] ?? '0.000'
             );
             $this->productos->descontarStock($productoId, $linea['cantidad']);
+            // El stock de piezas (Tobos) no se descuenta en el POS: el cobro es solo el kilo neto.
             $salidas = $this->almacenes->descontarEnOrden($productoId, $linea['cantidad'], $bloqueados[$productoId]['nombre']);
             $this->productos->registrarKardexVenta($productoId, $linea['cantidad'], $ventaId, $userId);
             $detalle[] = [

@@ -136,6 +136,7 @@ final class UsuariosController
             }
         }
 
+        $permisos = permisos_normalizar($permisos);
         $actorId = current_user()['id'];
         try {
             $nombre = Database::transaction(function () use ($id, $permisos, $actorId): string {

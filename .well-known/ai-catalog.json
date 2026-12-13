@@ -1,0 +1,10 @@
+{
+  "specVersion": "0.9",
+  "entries": [
+    {
+      "identifier": "urn:air:adarasystem.online:mcp:publico",
+      "type": "application/mcp-server-card+json",
+      "url": "https://adarasystem.online/index.php?p=mcp_card"
+    }
+  ]
+}

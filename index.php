@@ -28,11 +28,17 @@ if (!is_string($p) || !preg_match('/^[a-z_]{1,40}$/', $p)) {
     $p = '';
 }
 if ($p === '') {
-    redirect(match (true) {
+    // La raíz responde 200 con la portada. Una redirección a ?p=portada deja la home vacía para un agente.
+    $destino = match (true) {
         super_admin_actual() !== null => 'master',
         current_user() !== null       => 'dashboard',
-        default                       => 'login',
-    });
+        llegada_app_android()         => 'login',
+        default                       => '',
+    };
+    if ($destino !== '') {
+        redirect($destino);
+    }
+    $p = 'portada';
 }
 
 $route = $routes[$p] ?? null;
@@ -50,10 +56,11 @@ if ($handler === null) {
 }
 
 // Las llamadas fetch (Accept: application/json) reciben el fallo en JSON en lugar de un redirect a HTML.
-if ($method === 'POST') {
+// El MCP público no usa la sesión del formulario. El cuerpo JSON-RPC solo se puede leer una vez.
+if ($method === 'POST' && $p !== 'mcp') {
     hydrate_json_body();
 }
-if ($method === 'POST' && !csrf_validate()) {
+if ($method === 'POST' && $p !== 'mcp' && !csrf_validate()) {
     auditar_seguridad('csrf_invalido', ['p' => $p]);
     csrf_rotate();
     if (wants_json()) {

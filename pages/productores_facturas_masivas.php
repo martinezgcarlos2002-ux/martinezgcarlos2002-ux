@@ -70,6 +70,7 @@ layout_start('Facturas masivas — Productores', 'productores');
       <input class="form-check-input m-0" type="checkbox" name="ids[]" value="<?= $pid ?>" checked id="fm-<?= $pid ?>" aria-label="Incluir <?= e($p['nombre']) ?>">
       <label class="form-check-label fm-nombre flex-grow-1 text-truncate small mb-0" for="fm-<?= $pid ?>" title="<?= e($p['nombre']) ?>">
         <?= e($p['nombre']) ?>
+        <?php $etiquetaCuenta = $p; require __DIR__ . '/partials/productor_etiquetas.php'; ?>
         <span class="d-block text-muted"><?= e(num($p['litros'], 1)) ?> L · $<?= e(num($p['monto_usd'])) ?><?= $grupoP !== '' ? ' · ' . e($grupoP) : '' ?></span>
       </label>
       <a class="btn btn-sm btn-link text-decoration-none p-0" href="<?= e(url('productores_liquidacion', ['id' => $pid, 'desde' => $desde, 'hasta' => $hasta])) ?>" aria-label="Liquidación de <?= e($p['nombre']) ?>" title="Ver liquidación"><i class="bi bi-file-earmark-pdf"></i></a>

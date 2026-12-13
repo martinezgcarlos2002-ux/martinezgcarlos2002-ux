@@ -167,12 +167,49 @@ layout_start('Producción Diaria', 'produccion');
           <td class="text-center">
             <?php
               $uSec = is_string($f['unidad_secundaria'] ?? null) ? (string) $f['unidad_secundaria'] : '';
-              $convierte = $uSec === 'Tobos' || $uSec === 'Potes';
+              $esTobos = $uSec === 'Tobos';
+              $convierte = $uSec === 'Potes';
               $uom = (string) ($f['unidad_medida'] ?? 'KG');
               $empGuardados = (int) ($f['cantidad_secundaria'] ?? 0);
               $cantMostrar = (string) ($f['cantidad'] ?? '');
               $solo = $puedeCrear ? '' : ' readonly';
+              $legacyTobos = $esTobos && !empty($f['produccion_id']) && (float) ($f['tara_unitaria'] ?? 0) < 0.0005;
+              $brutoMostrar = (string) ($f['peso_bruto'] ?? '');
+              if ($legacyTobos) {
+                  $tobosVal = $empGuardados > 0 ? (string) $empGuardados : '';
+                  $sueltasVal = '0';
+                  $brutoVal = $brutoMostrar !== '' ? $brutoMostrar : $cantMostrar;
+              } elseif ($esTobos && ($empGuardados > 0 || $brutoMostrar !== '')) {
+                  $tobosVal = (string) intdiv($empGuardados, 3);
+                  $sueltasVal = (string) ($empGuardados % 3);
+                  $brutoVal = $brutoMostrar;
+              } else {
+                  $tobosVal = '';
+                  $sueltasVal = '';
+                  $brutoVal = '';
+              }
             ?>
+            <?php if ($esTobos): ?>
+            <div class="d-inline-flex align-items-center gap-1 flex-wrap js-tobos"<?= $legacyTobos ? ' data-legacy="1"' : '' ?>>
+              <?php if ($legacyTobos): ?>
+              <input type="hidden" name="items[<?= (int) $f['id'] ?>][legacy]" value="1">
+              <input type="hidden" name="items[<?= (int) $f['id'] ?>][tobos_legacy]" value="<?= e($tobosVal) ?>">
+              <input type="hidden" name="items[<?= (int) $f['id'] ?>][bruto_legacy]" value="<?= e($brutoVal) ?>">
+              <input type="hidden" name="items[<?= (int) $f['id'] ?>][cantidad_legacy]" value="<?= e($cantMostrar) ?>">
+              <input type="hidden" name="items[<?= (int) $f['id'] ?>][empaques_legacy]" value="<?= e((string) $empGuardados) ?>">
+              <input type="hidden" name="items[<?= (int) $f['id'] ?>][tara_u_legacy]" value="<?= e((string) ($f['tara_unitaria'] ?? '0.000')) ?>">
+              <input type="hidden" name="items[<?= (int) $f['id'] ?>][tara_t_legacy]" value="<?= e((string) ($f['tara_total'] ?? '0.000')) ?>">
+              <?php endif; ?>
+              <input type="text" inputmode="numeric" name="items[<?= (int) $f['id'] ?>][tobos]" class="form-control form-control-sm text-center js-tobos-in prod-emp" value="<?= e($tobosVal) ?>" placeholder="0" aria-label="Tobos completos de <?= e((string) $f['nombre']) ?>"<?= $solo ?>>
+              <span class="prod-uom">tobos</span>
+              <input type="text" inputmode="numeric" name="items[<?= (int) $f['id'] ?>][sueltas]" class="form-control form-control-sm text-center js-sueltas prod-emp" value="<?= e($sueltasVal) ?>" placeholder="0-2" aria-label="Piezas sueltas de <?= e((string) $f['nombre']) ?>"<?= $solo ?>>
+              <span class="prod-uom">sueltas</span>
+              <input type="text" inputmode="decimal" name="items[<?= (int) $f['id'] ?>][bruto]" class="form-control form-control-sm text-center js-bruto prod-kg" value="<?= e($brutoVal) ?>" placeholder="bruto" aria-label="Peso bruto de <?= e((string) $f['nombre']) ?>"<?= $solo ?>>
+              <span class="prod-uom">kg bruto</span>
+              <input type="hidden" class="js-cant" value="<?= e($cantMostrar) ?>">
+              <span class="badge bg-light text-dark border js-tobos-res"><?php if ($legacyTobos): ?>registro anterior: <?= e($cantMostrar) ?> kg<?php elseif ($empGuardados > 0): ?><?= e(Producto::textoPiezasTobos($empGuardados)) ?><?php endif; ?></span>
+            </div>
+            <?php else: ?>
             <div class="d-inline-flex align-items-center gap-1 flex-nowrap js-conv" data-sec="<?= e($convierte ? $uSec : '') ?>">
               <input type="text" inputmode="decimal" name="items[<?= (int) $f['id'] ?>][cantidad]" class="form-control form-control-sm text-center js-cant prod-kg" value="<?= e($cantMostrar) ?>" placeholder="<?= $convierte ? 'kg' : e(strtolower($uom)) ?>" aria-label="Cantidad de <?= e((string) $f['nombre']) ?>"<?= $solo ?>>
               <span class="prod-uom"><?= e($convierte ? 'kg' : strtolower($uom)) ?></span>
@@ -183,6 +220,7 @@ layout_start('Producción Diaria', 'produccion');
               <span class="badge bg-light text-dark border js-aprox-lbl"><?= e($badgeAprox($uSec, $cantMostrar, $empGuardados)) ?></span>
               <?php endif; ?>
             </div>
+            <?php endif; ?>
           </td>
           <td class="text-center"><?= e(num($precio)) ?></td>
           <td class="text-end fw-semibold js-sub">$<?= e(num($cant * $precio)) ?></td>
@@ -231,7 +269,14 @@ layout_start('Producción Diaria', 'produccion');
               <tbody>
               <?php foreach ($conPendiente as $f): ?>
                 <tr data-pendiente="<?= e(number_format((float) $f['pendiente'], 3, '.', '')) ?>">
-                  <td class="fw-semibold"><?= e((string) $f['nombre']) ?></td>
+                  <td class="fw-semibold"><?= e((string) $f['nombre']) ?>
+                    <?php
+                      $pzasPend = (int) ($f['cantidad_secundaria'] ?? 0) - (int) ($f['distribuido_secundario'] ?? 0);
+                      if (($f['unidad_secundaria'] ?? '') === 'Tobos' && (float) ($f['tara_unitaria'] ?? 0) >= 0.999 && $pzasPend > 0):
+                    ?>
+                    <div class="small text-muted"><?= e(Producto::textoPiezasTobos($pzasPend)) ?></div>
+                    <?php endif; ?>
+                  </td>
                   <td class="text-center"><?= e($fmtQty((float) $f['pendiente'])) ?> <div class="small text-muted">kg</div></td>
                   <?php foreach ($almacenes as $a): ?>
                     <td>
@@ -434,9 +479,52 @@ layout_start('Producción Diaria', 'produccion');
     }
     pintarBadge(tr);
   }
+  function calcTobos(completos, sueltas, bruto) {
+    var piezas = completos * 3 + sueltas;
+    var fisicos = completos + (sueltas > 0 ? 1 : 0);
+    var tara = fisicos * 1;
+    var neto = Math.round((bruto - tara) * 1000) / 1000;
+    return { piezas: piezas, fisicos: fisicos, tara: tara, neto: neto };
+  }
+  function textoPiezas(n) {
+    if (n <= 0) return '';
+    var completos = Math.floor(n / 3);
+    var sueltas = n % 3;
+    return sueltas > 0
+      ? (n + ' pzas (' + completos + ' tobos + ' + sueltas + ')')
+      : (n + ' pzas (' + completos + ' tobos)');
+  }
+  function pintarTobos(tr) {
+    var box = tr.querySelector('.js-tobos');
+    if (!box || box.getAttribute('data-legacy') === '1') return;
+    var completos = enteros((tr.querySelector('.js-tobos-in') || {}).value);
+    var sueltas = enteros((tr.querySelector('.js-sueltas') || {}).value);
+    var bruto = num((tr.querySelector('.js-bruto') || {}).value);
+    var res = tr.querySelector('.js-tobos-res');
+    var cantEl = tr.querySelector('.js-cant');
+    if (sueltas > 2) {
+      if (res) res.textContent = 'Piezas sueltas: 0 a 2';
+      if (cantEl) cantEl.value = '';
+      return;
+    }
+    var calc = calcTobos(completos, sueltas, bruto);
+    if (calc.piezas < 1 || bruto <= 0) {
+      if (res) res.textContent = '';
+      if (cantEl && bruto <= 0 && completos === 0 && sueltas === 0) cantEl.value = '';
+      return;
+    }
+    if (cantEl) cantEl.value = calc.neto > 0 ? String(calc.neto) : '';
+    if (res) {
+      res.textContent = calc.neto > 0
+        ? (textoPiezas(calc.piezas) + ' · tara ' + calc.tara + ' kg · neto ' + calc.neto + ' kg')
+        : 'La tara supera el bruto';
+      res.classList.toggle('text-danger', calc.neto <= 0);
+    }
+  }
   function recalcular() {
     var total = 0;
     document.querySelectorAll('#tablaProd tbody tr[data-precio]').forEach(function (tr) {
+      pintarTobos(tr);
       pintarBadge(tr);
       var cantEl = tr.querySelector('.js-cant');
       var cant = num(cantEl ? cantEl.value : 0);
@@ -456,6 +544,14 @@ layout_start('Producción Diaria', 'produccion');
   }
   document.getElementById('tablaProd').addEventListener('input', function (e) {
     if (convirtiendo) return;
+    if (e.target.classList.contains('js-tobos-in') || e.target.classList.contains('js-sueltas') || e.target.classList.contains('js-bruto')) {
+      var filaT = e.target.closest('tr');
+      var cajaT = filaT ? filaT.querySelector('.js-tobos') : null;
+      if (cajaT) cajaT.removeAttribute('data-legacy');
+      if (filaT) pintarTobos(filaT);
+      recalcular();
+      return;
+    }
     var origen = e.target.classList.contains('js-cant') ? 'cant' : (e.target.classList.contains('js-emp') ? 'emp' : '');
     if (!origen) return;
     var tr = e.target.closest('tr');

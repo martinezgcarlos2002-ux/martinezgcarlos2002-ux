@@ -34,6 +34,15 @@ function en_app_android(): bool
     return ($_COOKIE[COOKIE_APP_ANDROID] ?? '') === '1';
 }
 
+/** Primera apertura de la TWA: la cookie aún no existe, pero el referrer del APK sí. */
+function llegada_app_android(): bool
+{
+    if (en_app_android()) {
+        return true;
+    }
+    return str_contains((string) ($_SERVER['HTTP_REFERER'] ?? ''), 'android-app://com.adara.erp');
+}
+
 function forzar_web(): bool
 {
     return ($_SESSION['forzar_web'] ?? false) === true;

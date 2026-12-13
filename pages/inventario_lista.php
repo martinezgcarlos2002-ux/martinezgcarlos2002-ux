@@ -19,6 +19,7 @@ $tasa = $tasa ?? null;
 $puedeCrear = $puedeCrear ?? false;
 $puedeEditar = $puedeEditar ?? false;
 $esAdmin = $esAdmin ?? false;
+$puedeAjustar = $esAdmin || has_permiso(current_user(), 'inventario', 'ajustar');
 
 $unidades = Producto::UOM;
 $unidadCorta = ['KG' => 'kg', 'LTS' => 'L', 'UND' => 'uds', 'kg' => 'kg', 'unidad' => 'uds', 'litro' => 'L'];
@@ -26,7 +27,7 @@ $fmtQty = static function (float $n): string {
     $texto = num($n, 3);
     return rtrim(rtrim($texto, '0'), ',') ?: '0';
 };
-$cols = $esAdmin ? 7 : 6;
+$cols = $puedeAjustar ? 7 : 6;
 
 layout_start('Inventario de Productos', 'inventario');
 ?>
@@ -63,7 +64,7 @@ layout_start('Inventario de Productos', 'inventario');
           <th class="inv-no-print">Nivel</th>
           <th>Por almacén</th>
           <th class="inv-no-print">Precio</th>
-          <?php if ($esAdmin): ?><th class="inv-col-acciones text-end">Acciones</th><?php endif; ?>
+          <?php if ($puedeAjustar): ?><th class="inv-col-acciones text-end">Acciones</th><?php endif; ?>
         </tr>
       </thead>
       <tbody>
@@ -97,7 +98,7 @@ layout_start('Inventario de Productos', 'inventario');
               $uomMostrar = Producto::uom((string) ($p['unidad_medida'] ?? (Producto::UNIDAD_A_UOM[$p['unidad']] ?? 'KG')));
               $uSec = Producto::unidadSecundaria(isset($p['unidad_secundaria']) ? (string) $p['unidad_secundaria'] : null);
             ?>
-            <div class="unit-small"><?= e($unidadCorta[$uomMostrar] ?? $uomMostrar) ?> neto<?php if ($uSec !== null && $uSec !== 'Piezas'): ?> · tara <?= e($uSec) ?><?php endif; ?></div>
+            <div class="unit-small"><?= e($unidadCorta[$uomMostrar] ?? $uomMostrar) ?> neto<?php if ($uSec === 'Tobos' && (int) ($p['stock_secundario'] ?? 0) > 0): ?> · <?= e(Producto::textoPiezasTobos((int) $p['stock_secundario'])) ?><?php elseif ($uSec !== null && $uSec !== 'Piezas'): ?> · tara <?= e($uSec) ?><?php endif; ?></div>
           </td>
           <td class="inv-no-print">
             <div class="stockbar-wrap"><div class="stockbar-fill <?= e($cls) ?> lvl-<?= $pct ?>"></div></div>
@@ -122,17 +123,19 @@ layout_start('Inventario de Productos', 'inventario');
             <div class="usd">$<?= e(num($usd)) ?></div>
             <div class="ves">Bs. <?= $tasa === null ? '—' : e(num($usd * $tasa)) ?></div>
           </td>
-          <?php if ($esAdmin): ?>
+          <?php if ($puedeAjustar): ?>
           <td class="inv-col-acciones text-end text-nowrap">
             <button type="button" class="btn btn-sm btn-outline-primary js-ajuste" data-bs-toggle="modal" data-bs-target="#modalAjuste"
                     data-id="<?= $pid ?>" data-nombre="<?= e($p['nombre']) ?>"
                     data-stock="<?= e(json_encode($stockPorAlmacen[$pid] ?? new stdClass(), JSON_THROW_ON_ERROR)) ?>">Stock</button>
+            <?php if ($esAdmin): ?>
             <form method="post" action="<?= e(url('inventario_eliminar')) ?>" class="d-inline js-confirm"
                   data-confirm="<?= e('¿Eliminar ' . $p['nombre'] . '? Si tiene ventas o producción se archivará.') ?>">
               <?= csrf_field() ?>
               <input type="hidden" name="id" value="<?= $pid ?>">
               <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
             </form>
+            <?php endif; ?>
           </td>
           <?php endif; ?>
         </tr>
@@ -273,7 +276,7 @@ layout_start('Inventario de Productos', 'inventario');
 </div>
 <?php endif; ?>
 
-<?php if ($esAdmin): ?>
+<?php if ($puedeAjustar): ?>
 <div class="modal fade" id="modalAjuste" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content">

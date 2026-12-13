@@ -192,6 +192,8 @@ final class EntregaLeche
     public function detalleRango(string $desde, string $hasta, ?int $productorId = null): array
     {
         $sql = 'SELECT e.id, e.fecha, e.productor_id, p.nombre AS productor,
+                       p.nombre_finca, p.tipo_leche, p.tipo_leche_otro,
+                       (SELECT COUNT(*) FROM productores h WHERE h.titular_id = p.titular_id) AS cuentas_titular,
                        e.litros, e.precio_litro_usd AS precio, e.subtotal_usd AS subtotal,
                        e.cuajada_kg AS cuajada, e.traslado_usd AS traslado, e.observaciones, e.cierre_id
                 FROM productores_entregas e
@@ -289,6 +291,8 @@ final class EntregaLeche
     public function resumenPeriodo(string $desde, string $hasta, ?string $grupo = null): array
     {
         $sql = 'SELECT p.id, p.nombre, p.documento, p.grupo_cierre,
+                       p.nombre_finca, p.tipo_leche, p.tipo_leche_otro,
+                       (SELECT COUNT(*) FROM productores h WHERE h.titular_id = p.titular_id) AS cuentas_titular,
                        SUM(e.litros) AS litros, SUM(e.subtotal_usd) AS monto_usd,
                        ROUND(SUM(e.subtotal_usd) / NULLIF(SUM(e.litros), 0), 4) AS precio_promedio,
                        COUNT(*) AS dias
@@ -302,7 +306,7 @@ final class EntregaLeche
             $sql .= ' AND p.grupo_cierre = :grupo';
             $params['grupo'] = $grupo;
         }
-        $sql .= ' GROUP BY p.id, p.nombre, p.documento, p.grupo_cierre ORDER BY p.nombre';
+        $sql .= ' GROUP BY p.id, p.nombre, p.documento, p.grupo_cierre, p.nombre_finca, p.tipo_leche, p.tipo_leche_otro, p.titular_id ORDER BY p.nombre';
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll();

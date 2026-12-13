@@ -4,8 +4,15 @@ DirectoryIndex index.php
 # Solo index.php y assets/ son públicos. El resto del código, SQL y logs no se sirve nunca.
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    # Páginas públicas con URL limpia. El ERP sigue en index.php?p= y no se indexa.
+    RewriteRule ^aviso-legal/?$ index.php?p=aviso_legal [L,QSA]
+    RewriteRule ^portada\.md$ index.php?p=portada&formato=md [L,QSA]
+    RewriteRule ^mcp/server-card/?$ index.php?p=mcp_card [L,QSA]
+    RewriteRule ^mcp/?$ index.php?p=mcp [L,QSA]
     RewriteRule ^(aserp-php|aserp|bin|config|controllers|helpers|lib|models|pages|security|services|sql|storage|tools)(/|$) - [F,L]
 </IfModule>
+
+ErrorDocument 404 /404.html
 
 AddType application/manifest+json .webmanifest
 
@@ -16,3 +23,29 @@ AddType application/manifest+json .webmanifest
 <Files "index.php">
     Require all granted
 </Files>
+
+# JSON del resto del sitio sigue bloqueado. Estos tres los leen los agentes de IA.
+<Files "ai-catalog.json">
+    Require all granted
+    ForceType application/ai-catalog+json
+</Files>
+<Files "server-card.json">
+    Require all granted
+    ForceType application/mcp-server-card+json
+</Files>
+<Files "mcp.json">
+    Require all granted
+    ForceType application/json
+</Files>
+
+<IfModule mod_headers.c>
+    <Files "server-card.json">
+        Header set Access-Control-Allow-Origin "*"
+        Header set Access-Control-Allow-Methods "GET, OPTIONS"
+        Header set Cache-Control "public, max-age=3600"
+    </Files>
+    <Files "ai-catalog.json">
+        Header set Access-Control-Allow-Origin "*"
+        Header set Cache-Control "public, max-age=3600"
+    </Files>
+</IfModule>

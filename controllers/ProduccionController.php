@@ -506,6 +506,11 @@ final class ProduccionController
                 $errors['items'] = 'Planilla con datos inválidos.';
                 continue;
             }
+            if (is_array($item) && (array_key_exists('tobos', $item) || array_key_exists('bruto', $item))) {
+                $lineas[$pid] = ['modo' => 'tobos'];
+                $ids[] = $pid;
+                continue;
+            }
             $raw = is_string($item['cantidad'] ?? null) ? trim((string) $item['cantidad']) : '';
             $rawEmp = is_string($item['empaques'] ?? null) ? trim((string) $item['empaques']) : '';
             $vacioKg = $raw === '' || (bool) preg_match('/^0+([.,]0*)?$/', $raw);
@@ -542,7 +547,11 @@ final class ProduccionController
                     continue;
                 }
                 $uSec = $sec[$pid] ?? null;
-                $factor = $uSec === 'Tobos' ? 20 : ($uSec === 'Potes' ? 10 : 0);
+                if ($uSec === 'Tobos') {
+                    $this->lineaTobos($pid, $items[$pid] ?? $items[(string) $pid] ?? [], $lineas, $errors);
+                    continue;
+                }
+                $factor = $uSec === 'Potes' ? 10 : 0;
                 if ($factor > 0) {
                     $cantidad = null;
                     if (!$linea['vacio_kg']) {
@@ -589,6 +598,70 @@ final class ProduccionController
             $this->fallar($errors, $fecha);
         }
         return $lineas;
+    }
+
+    /**
+     * Tobos: piezas y tara de los tobos físicos. Una fila vieja (tara 0) se conserva si no se editó.
+     * @param array<string, mixed> $item
+     * @param array<int, mixed> $lineas
+     * @param array<string, string> $errors
+     */
+    private function lineaTobos(int $pid, array $item, array &$lineas, array &$errors): void
+    {
+        $tobosRaw = trim((string) ($item['tobos'] ?? ''));
+        $sueltasRaw = trim((string) ($item['sueltas'] ?? ''));
+        $brutoRaw = trim((string) ($item['bruto'] ?? ''));
+        $vacio = $tobosRaw === '' && ($sueltasRaw === '' || $sueltasRaw === '0') && $brutoRaw === '';
+        if ($vacio) {
+            $lineas[$pid] = null;
+            return;
+        }
+        if (($item['legacy'] ?? '') === '1' && $this->tobosSinEditar($item, $tobosRaw, $sueltasRaw, $brutoRaw)) {
+            $lineas[$pid] = [
+                'cantidad'      => (string) $item['cantidad_legacy'],
+                'empaques'      => (int) $item['empaques_legacy'],
+                'peso_bruto'    => ($item['bruto_legacy'] ?? '') !== '' ? (string) $item['bruto_legacy'] : null,
+                'tara_unitaria' => (string) ($item['tara_u_legacy'] ?? '0.000'),
+                'tara_total'    => (string) ($item['tara_t_legacy'] ?? '0.000'),
+            ];
+            return;
+        }
+        $tobos = $tobosRaw === '' ? 0 : parse_int_range($tobosRaw, 0, 100000);
+        $sueltas = $sueltasRaw === '' ? 0 : parse_int_range($sueltasRaw, 0, 2);
+        $bruto = parse_decimal($brutoRaw, 3, 100000);
+        if ($tobos === null || $sueltas === null) {
+            $errors["p$pid"] = sprintf('Producto #%d: tobos completos (≥ 0) y piezas sueltas (0 a 2).', $pid);
+            return;
+        }
+        if ($bruto === null) {
+            $errors["p$pid"] = sprintf('Producto #%d: indica el peso bruto de la balanza (mayor que 0, hasta 3 decimales).', $pid);
+            return;
+        }
+        $calc = Producto::calculoTobos($tobos, $sueltas, $bruto);
+        if ($calc === null) {
+            $errors["p$pid"] = sprintf('Producto #%d: el peso bruto no cubre la tara de los tobos físicos, o no hay piezas.', $pid);
+            return;
+        }
+        $lineas[$pid] = [
+            'cantidad'      => $calc['cantidad'],
+            'empaques'      => $calc['empaques'],
+            'peso_bruto'    => $calc['peso_bruto'],
+            'tara_unitaria' => $calc['tara_unitaria'],
+            'tara_total'    => $calc['tara_total'],
+        ];
+    }
+
+    /** @param array<string, mixed> $item */
+    private function tobosSinEditar(array $item, string $tobosRaw, string $sueltasRaw, string $brutoRaw): bool
+    {
+        $tobosIgual = (int) $tobosRaw === (int) ($item['tobos_legacy'] ?? -1);
+        $sueltasIgual = ($sueltasRaw === '' ? 0 : (int) $sueltasRaw) === 0;
+        $brutoNuevo = str_replace(',', '.', $brutoRaw);
+        $brutoViejo = str_replace(',', '.', trim((string) ($item['bruto_legacy'] ?? '')));
+        if ($brutoViejo === '' || !is_numeric($brutoNuevo) || !is_numeric($brutoViejo)) {
+            return false;
+        }
+        return $tobosIgual && $sueltasIgual && abs((float) $brutoNuevo - (float) $brutoViejo) < 0.0005;
     }
 
     /** Reparto entero con redondeo half-up: empaques ≈ kg distribuidos / kg producidos × empaques del día. */

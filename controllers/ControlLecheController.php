@@ -553,7 +553,8 @@ final class ControlLecheController
             }
             $extra = $this->productores->find((int) $pid);
             if ($extra !== null) {
-                $productores[] = ['id' => (int) $extra['id'], 'nombre' => (string) $extra['nombre']];
+                $extra['cuentas_titular'] = $this->productores->cuentasDeTitular((int) ($extra['titular_id'] ?? 0));
+                $productores[] = $extra;
             }
         }
         usort($productores, static fn (array $a, array $b): int => strcasecmp((string) $a['nombre'], (string) $b['nombre']));
@@ -564,12 +565,16 @@ final class ControlLecheController
             $recibido += (float) $litros;
             $marca = $detalle[$pid] ?? ['densidad' => '', 'faltante' => ''];
             $filas[] = [
-                'n'            => $n + 1,
-                'productor_id' => $pid,
-                'nombre'       => (string) $p['nombre'],
-                'litros'       => $litros,
-                'densidad'     => $marca['densidad'],
-                'faltante'     => $marca['faltante'],
+                'n'               => $n + 1,
+                'productor_id'    => $pid,
+                'nombre'          => (string) $p['nombre'],
+                'nombre_finca'    => $p['nombre_finca'] ?? null,
+                'tipo_leche'      => $p['tipo_leche'] ?? 'vaca',
+                'tipo_leche_otro' => $p['tipo_leche_otro'] ?? null,
+                'cuentas_titular' => (int) ($p['cuentas_titular'] ?? 1),
+                'litros'          => $litros,
+                'densidad'        => $marca['densidad'],
+                'faltante'        => $marca['faltante'],
             ];
         }
         $min = max(count($filas) + 8, 24);

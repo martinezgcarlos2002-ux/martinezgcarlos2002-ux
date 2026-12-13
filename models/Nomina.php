@@ -115,6 +115,7 @@ final class Nomina
                 continue;
             }
             $emp = $this->empleados->find((int) $empId);
+            // Un borrador de alguien inactivo no entra al cartel ni a la grilla: cerrar y pagar lo descartan.
             if ($emp === null || (!$emp['activo'] && $g['estado'] === 'borrador')) {
                 continue;
             }
@@ -167,6 +168,9 @@ final class Nomina
     public function guardar(string $inicio, array $entradas, string $tasa, int $userId, bool $cerrar = false): array
     {
         [$inicio, $fin] = self::periodo($inicio);
+        if ($cerrar) {
+            $this->descartarBorradoresInactivos($inicio);
+        }
         $guardadas = $this->guardadas($inicio, true);
         $vigentes = $this->empleados->vigentesEntre($inicio, $fin);
         $cupos = [];
@@ -359,6 +363,20 @@ final class Nomina
         return substr($inicio, 0, 8) . '01';
     }
 
+    /** Borra borradores de empleados inactivos. No toca filas cerradas ni pagadas. */
+    private function descartarBorradoresInactivos(string $inicio): int
+    {
+        $stmt = $this->db->prepare(
+            "DELETE n FROM nomina_semanal n
+             INNER JOIN empleados e ON e.id = n.empleado_id
+             WHERE n.semana_inicio = :inicio
+               AND n.estado = 'borrador'
+               AND e.activo = 0"
+        );
+        $stmt->execute(['inicio' => $inicio]);
+        return $stmt->rowCount();
+    }
+
     /** @return array<int, array<string, mixed>> */
     private function guardadas(string $inicio, bool $bloquear): array
     {
@@ -407,6 +425,7 @@ final class Nomina
     public function pagar(string $inicio, string $tasa, int $userId): array
     {
         [$inicio, $fin] = self::periodo($inicio);
+        $this->descartarBorradoresInactivos($inicio);
         $stmt = $this->db->prepare(
             'SELECT id, neto_usd, estado, tasa_bs_por_usd
              FROM nomina_semanal

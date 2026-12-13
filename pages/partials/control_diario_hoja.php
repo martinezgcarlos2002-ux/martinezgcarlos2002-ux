@@ -74,25 +74,35 @@ foreach ($seccionesHoja as $inicio => $secRol) {
           $sec = $seccionesHoja[$n] ?? null;
       ?>
         <tr>
+          <?php
+              $sufijoHoja = trim((string) $fila['nombre']) === '' ? '' : Productor::sufijoTexto($fila);
+              $nombreHoja = mb_strtoupper((string) $fila['nombre']);
+              $tituloHoja = $sufijoHoja === '' ? $nombreHoja : $nombreHoja . ' — ' . $sufijoHoja;
+          ?>
           <td class="cd-num-n"><?= $n ?></td>
-          <td class="cd-name"><?= e(mb_strtoupper((string) $fila['nombre'])) ?></td>
+          <td class="cd-name" title="<?= e($tituloHoja) ?>">
+            <div class="cd-name-line">
+              <span class="cd-name-main"><?= e($nombreHoja) ?></span>
+              <?php if ($sufijoHoja !== ''): ?><span class="cd-name-tag"><?= e($sufijoHoja) ?></span><?php endif; ?>
+            </div>
+          </td>
           <?php $productorId = (int) ($fila['productor_id'] ?? 0); ?>
           <td class="cd-blank">
             <input class="cd-inp<?= ($puedeEditarHoja && $productorId > 0) ? ' input-litros' : '' ?>" type="number" inputmode="decimal" min="0" step="0.001"
                    <?= $puedeEditarHoja && $productorId > 0 ? 'name="litros[' . $productorId . ']"' : 'readonly tabindex="-1"' ?>
-                   value="<?= e($celda($fila['litros'], 3)) ?>" aria-label="Litros <?= e($fila['nombre']) ?>">
+                   value="<?= e($celda($fila['litros'], 3)) ?>" aria-label="Litros <?= e($tituloHoja) ?>">
           </td>
           <td class="cd-blank">
             <input class="cd-inp" type="number" inputmode="decimal" min="0" step="0.001"
                    <?= $productorId > 0 ? 'name="densidad[' . $productorId . ']"' : 'readonly tabindex="-1"' ?>
                    value="<?= e($celda($fila['densidad'], 3)) ?>"
-                   aria-label="Densidad <?= e($fila['nombre']) ?>">
+                   aria-label="Densidad <?= e($tituloHoja) ?>">
           </td>
           <td class="cd-blank">
             <input class="cd-inp cd-faltante" type="number" inputmode="decimal" min="0" step="0.01"
                    <?= $productorId > 0 ? 'name="faltante[' . $productorId . ']"' : 'readonly tabindex="-1"' ?>
                    value="<?= e($celda($fila['faltante'], 2)) ?>"
-                   aria-label="Faltante <?= e($fila['nombre']) ?>">
+                   aria-label="Faltante <?= e($tituloHoja) ?>">
           </td>
           <?php
               $rol = $rolDerecha[$n] ?? 'medio';

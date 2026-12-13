@@ -71,6 +71,68 @@ final class Producto
         return $ops[0];
     }
 
+    /**
+     * Tobos de Guayanés: 3 piezas por tobo completo. Las sueltas (1 o 2) viajan en un tobo vacío.
+     * @return array{piezas:int, tobos_fisicos:int, cantidad:string, empaques:int, peso_bruto:string, tara_unitaria:string, tara_total:string}|null
+     */
+    public static function calculoTobos(int $completos, int $sueltas, string $bruto): ?array
+    {
+        if ($completos < 0 || $sueltas < 0 || $sueltas > 2) {
+            return null;
+        }
+        $piezas = $completos * 3 + $sueltas;
+        if ($piezas < 1) {
+            return null;
+        }
+        $fisicos = $completos + ($sueltas > 0 ? 1 : 0);
+        $taraU = self::TARA_FIJA['Tobos'];
+        $neto = self::pesoNeto($bruto, $fisicos, $taraU);
+        if ($neto === null) {
+            return null;
+        }
+        return [
+            'piezas'         => $piezas,
+            'tobos_fisicos'  => $fisicos,
+            'cantidad'       => $neto,
+            'empaques'       => $piezas,
+            'peso_bruto'     => $bruto,
+            'tara_unitaria'  => $taraU,
+            'tara_total'     => self::taraTotal($fisicos, $taraU),
+        ];
+    }
+
+    /** Venta por kilo. Cero tobos en la balanza cobra el bruto (pieza suelta, sin tara). */
+    public static function netoVentaTobos(int $empaques, string $bruto): ?array
+    {
+        if ($empaques < 0) {
+            return null;
+        }
+        $taraU = $empaques >= 1 ? self::TARA_FIJA['Tobos'] : '0.000';
+        $neto = self::pesoNeto($bruto, $empaques, $taraU);
+        if ($neto === null) {
+            return null;
+        }
+        return [
+            'cantidad'      => $neto,
+            'tara_unitaria' => $taraU,
+            'tara_total'    => self::taraTotal($empaques, $taraU),
+        ];
+    }
+
+    /** 32 pzas (10 tobos + 2). Con resto 0: 30 pzas (10 tobos). */
+    public static function textoPiezasTobos(int $piezas): string
+    {
+        if ($piezas <= 0) {
+            return '0 pzas';
+        }
+        $completos = intdiv($piezas, 3);
+        $sueltas = $piezas % 3;
+        if ($sueltas > 0) {
+            return $piezas . ' pzas (' . $completos . ' tobos + ' . $sueltas . ')';
+        }
+        return $piezas . ' pzas (' . $completos . ' tobos)';
+    }
+
     public static function taraTotal(int $empaques, string $taraUnitaria): string
     {
         return self::desdeMilesimas(max(0, $empaques) * self::aMilesimas($taraUnitaria));

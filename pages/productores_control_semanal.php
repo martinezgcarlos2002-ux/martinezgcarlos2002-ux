@@ -142,10 +142,12 @@ layout_start('Control Semanal de Productores', 'productores');
     ?>
       <tr data-nombre="<?= e(mb_strtolower($fila['nombre'])) ?>">
         <td class="text-center text-muted"><?= $i + 1 ?></td>
-        <td class="nombre-prod" title="<?= e($fila['nombre']) ?>">
-          <div class="text-truncate">
+        <?php $sufijoFila = Productor::sufijoTexto($fila); ?>
+        <td class="nombre-prod" title="<?= e($sufijoFila === '' ? $fila['nombre'] : $fila['nombre'] . ' — ' . $sufijoFila) ?>">
+          <div class="nombre-prod-texto">
           <?php if ($fila['corte'] !== null && $fila['corte'] >= $semana && $fila['corte'] < $semanaFin): ?><i class="bi bi-scissors text-muted" title="Corte de cuenta el <?= e($fecha($fila['corte'])) ?>: los días posteriores siguen abiertos"></i><?php elseif ($fila['corte'] !== null && $fila['corte'] >= $semanaFin): ?><i class="bi bi-lock-fill text-muted" title="Semana cortada: un administrador puede reabrirla"></i><?php endif; ?>
           <a class="link-productor" href="<?= e(url('productor_control', ['id' => $pid, 'semana' => $semana])) ?>"><?= e($fila['nombre']) ?></a>
+          <?php $etiquetaCuenta = $fila; require __DIR__ . '/partials/productor_etiquetas.php'; ?>
           </div>
           <?php if (!empty($fila['ciclo_propio'])): ?>
             <div class="nota-arrastre nota-ciclo"><?= e($fila['ciclo_etiqueta']) ?></div>
@@ -211,6 +213,16 @@ layout_start('Control Semanal de Productores', 'productores');
 <?php endif; ?>
 
 <h6 class="text-navy fw-bold mb-2"><i class="bi bi-bar-chart"></i> Resumen Diario de Leche</h6>
+<?php
+  $tiposConLeche = array_filter($litrosPorTipo ?? [], static fn ($litros): bool => (float) $litros > 0);
+  if (count($tiposConLeche) > 1):
+?>
+<p class="small text-muted mb-2">Planta por tipo:
+  <?php foreach ($tiposConLeche as $tipo => $litrosTipo): ?>
+    <span class="badge text-bg-light border text-dark"><?= e(Productor::TIPOS_LECHE[$tipo] ?? (string) $tipo) ?> <?= e(num($litrosTipo, 1)) ?> L</span>
+  <?php endforeach; ?>
+</p>
+<?php endif; ?>
 <div class="table-responsive mb-2 js-scroll-semana">
   <table class="table table-sm table-bordered align-middle mb-0 table-navy table-masiva tabla-resumen-semana" id="tblResumenLeche">
     <?= $colgroup ?>
@@ -351,9 +363,10 @@ layout_start('Control Semanal de Productores', 'productores');
             ?>
             <div class="list-group-item d-flex align-items-center gap-2 py-2" data-nombre="<?= e(mb_strtolower($fila['nombre'])) ?>">
               <span class="text-muted small text-nowrap">#<?= $i + 1 ?></span>
-              <span class="flex-grow-1 text-truncate fw-semibold">
+              <span class="flex-grow-1 min-w-0 fw-semibold lista-nombre-leche">
                 <i class="bi bi-lock-fill text-muted js-candado d-none" title="Día ya cortado"></i>
                 <?= e($fila['nombre']) ?>
+                <?php $etiquetaCuenta = $fila; require __DIR__ . '/partials/productor_etiquetas.php'; ?>
               </span>
               <span class="small text-nowrap js-estado" aria-live="polite"></span>
               <input type="number" form="formLitraje" class="form-control form-control-sm text-end inp-litros" min="0" max="100000" step="0.001" placeholder="0"

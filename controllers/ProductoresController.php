@@ -6,6 +6,7 @@ final class ProductoresController
     private const DEFAULTS = [
         'nombre' => '', 'documento' => '', 'telefono' => '', 'correo' => '', 'direccion' => '',
         'precio_litro_usd' => '', 'credito_dias' => '7', 'dia_cierre' => '5', 'grupo_cierre' => '', 'tolerancia_pago' => 'medio', 'activo' => '1', 'motivo_precio' => '',
+        'nombre_finca' => '', 'tipo_leche' => 'vaca', 'tipo_leche_otro' => '', 'titular_id' => '',
     ];
 
     /** Páginas a las que puede volver el registro de entregas; el valor nunca se usa sin pasar por esta lista. */
@@ -46,6 +47,8 @@ final class ProductoresController
             $orden = 'nombre';
         }
         $diaCierre = parse_int_range($_GET['dia_cierre'] ?? null, 1, 7);
+        $hermanaId = parse_int_range($_GET['hermana'] ?? null, 1, PHP_INT_MAX);
+        $hermana = $hermanaId === null ? null : $this->productores->find($hermanaId);
         $user = current_user();
         $filtroDeuda = ($_GET['filtro'] ?? '') === 'con_deuda';
         $deudasFilas = [];
@@ -79,6 +82,7 @@ final class ProductoresController
             'puedeCrear'    => has_permiso($user, 'productores', 'crear'),
             'puedeEditar'   => has_permiso($user, 'productores', 'editar'),
             'puedeArchivar' => has_permiso($user, 'productores', 'anular'),
+            'hermana'       => $hermana,
         ]);
     }
 
@@ -100,6 +104,7 @@ final class ProductoresController
         $cierreDesde = parse_date(self::queryString('cierre_desde', 10));
         $cierreHasta = parse_date(self::queryString('cierre_hasta', 10));
 
+        $productor['cuentas_titular'] = $this->productores->cuentasDeTitular((int) ($productor['titular_id'] ?? 0));
         view('productor_control', [
             'productor'         => $productor,
             'cuenta'            => $this->productores->cuenta($id),
@@ -121,6 +126,7 @@ final class ProductoresController
             'histHasta'         => $histHasta,
             'esAdmin'           => self::esAdmin(),
             'tasaVigente'       => TasaCambio::vigente(get_db()),
+            'hermanas'          => $this->productores->hermanas($id, isset($productor['titular_id']) ? (int) $productor['titular_id'] : null),
             'old'               => $old,
             'errors'            => $errors,
         ]);
@@ -189,6 +195,10 @@ final class ProductoresController
                 'id'             => $pid,
                 'nombre'         => $p['nombre'],
                 'documento'      => $p['documento'],
+                'nombre_finca'   => $p['nombre_finca'] ?? null,
+                'tipo_leche'     => $p['tipo_leche'] ?? 'vaca',
+                'tipo_leche_otro'=> $p['tipo_leche_otro'] ?? null,
+                'cuentas_titular'=> (int) ($p['cuentas_titular'] ?? 1),
                 'precio'         => (string) $p['precio_litro_usd'],
                 'dia_cierre'     => $diaCierre,
                 'ciclo_inicio'   => $cicloInicio,
@@ -224,6 +234,12 @@ final class ProductoresController
             $totNeta += (float) $netaDia[$fecha];
         }
 
+        $litrosPorTipo = [];
+        foreach ($filas as $filaTipo) {
+            $tipo = (string) ($filaTipo['tipo_leche'] ?? 'vaca');
+            $litrosPorTipo[$tipo] = ($litrosPorTipo[$tipo] ?? 0) + array_sum(array_map('floatval', $filaTipo['litros_dia']));
+        }
+
         view('productores_control_semanal', [
             'semana'       => $semana,
             'semanaFin'    => $semanaFin,
@@ -234,6 +250,7 @@ final class ProductoresController
             'diario'       => $diario,
             'netaDia'      => $netaDia,
             'totNeta'      => number_format($totNeta, 3, '.', ''),
+            'litrosPorTipo'=> $litrosPorTipo,
         ]);
     }
 
@@ -483,7 +500,9 @@ final class ProductoresController
             $data = $this->validarProductor(false);
             $userId = current_user()['id'];
 
-            $id = Database::transaction(function () use ($data, $userId): int {
+            $pedido = parse_int_range($_POST['titular_id'] ?? null, 1, PHP_INT_MAX);
+            $id = Database::transaction(function () use ($data, $userId, $pedido): int {
+                $data['titular_id'] = $this->resolverTitular($data, $pedido);
                 $id = $this->productores->create($data);
                 $this->productores->registrarPrecio($id, null, $data['precio_litro_usd'], 'Alta del productor', $userId);
                 audit_log('productores', 'crear', $data, 'productores', $id);
@@ -522,7 +541,9 @@ final class ProductoresController
             $data = $this->validarProductor(true);
             $userId = current_user()['id'];
 
-            $entregasAbiertas = Database::transaction(function () use ($id, $data, $userId): int {
+            $pedido = parse_int_range($_POST['titular_id'] ?? null, 1, PHP_INT_MAX);
+            $entregasAbiertas = Database::transaction(function () use ($id, $data, $userId, $pedido): int {
+                $data['titular_id'] = $this->resolverTitular($data, $pedido, $id);
                 $actual = $this->productores->find($id, true);
                 if ((int) $actual['dia_cierre'] !== $data['dia_cierre'] && $this->pagos->abiertosDe($id) > 0) {
                     throw new ValidationException(['dia_cierre' => 'Hay pagos aplicados a un ciclo sin cerrar. Cierra ese ciclo antes de cambiar el día de cierre.']);
@@ -924,10 +945,16 @@ final class ProductoresController
      */
     public function reabrirSemana(): void
     {
-        $this->exigirAdmin('reabrir_semana');
+        $user = current_user();
+        if (!has_permiso($user, 'productores', 'reabrir')) {
+            audit_log('seguridad', 'acceso_denegado', ['accion' => 'reabrir_semana', 'p' => $_GET['p'] ?? null]);
+            render_forbidden();
+            exit;
+        }
 
         $cierreId = parse_int_range($_POST['cierre_id'] ?? null, 1, PHP_INT_MAX);
         $motivo = post_string('motivo', 255);
+        $autorizado = preg_replace('/\s+/u', ' ', post_string('autorizado_por', 80));
         $original = $cierreId === null ? null : $this->cierres->find($cierreId);
         if ($original === null) {
             $this->fallar(['cierre_id' => 'El cierre no existe.'], 'productores');
@@ -936,20 +963,24 @@ final class ProductoresController
         if (mb_strlen($motivo) < 5) {
             $this->fallar(['motivo' => 'Indica el motivo de la reapertura (mínimo 5 caracteres).'], 'productor_control', $volver);
         }
-        $userId = current_user()['id'];
+        if (!is_admin($user) && mb_strlen($autorizado) < 2) {
+            $this->fallar(['autorizado_por' => 'Indica el nombre de quien autorizó la reapertura.'], 'productor_control', $volver);
+        }
+        $userId = $user['id'];
 
         try {
-            Database::transaction(function () use ($cierreId, $original, $motivo, $userId): void {
+            Database::transaction(function () use ($cierreId, $original, $motivo, $autorizado, $userId): void {
                 $this->productores->find((int) $original['productor_id'], true);
                 $antes = $this->cierres->find($cierreId, true);
                 $this->cierres->reabrir($cierreId);
 
                 audit_log('productores', 'reabrir_semana', [
-                    'motivo'        => $motivo,
-                    'admin'         => $userId,
-                    'productor_id'  => (int) $antes['productor_id'],
-                    'semana_inicio' => $antes['semana_inicio'],
-                    'antes'         => self::snapshotCierre($antes),
+                    'motivo'         => $motivo,
+                    'autorizado_por' => $autorizado !== '' ? $autorizado : null,
+                    'admin'          => $userId,
+                    'productor_id'   => (int) $antes['productor_id'],
+                    'semana_inicio'  => $antes['semana_inicio'],
+                    'antes'          => self::snapshotCierre($antes),
                 ], 'productores_cierres', $cierreId);
             });
         } catch (ValidationException $e) {
@@ -1158,6 +1189,9 @@ final class ProductoresController
     private function datosLiquidacion(array $productor, string $desde, string $hasta, ?array $viejo): array
     {
         $pid = (int) $productor['id'];
+        if (!isset($productor['cuentas_titular'])) {
+            $productor['cuentas_titular'] = $this->productores->cuentasDeTitular((int) ($productor['titular_id'] ?? 0));
+        }
         $diaCierre = CierreSemanal::diaCierreValido($productor['dia_cierre']);
         $entregas = $this->entregas->detallePeriodo($pid, $desde, $hasta);
         $pagos = $this->pagos->aplicadosEnPeriodo($pid, $desde, $hasta, $diaCierre);
@@ -1825,6 +1859,19 @@ final class ProductoresController
             $errors['tolerancia_pago'] = 'Selecciona la tolerancia de pago: Bajo, Medio o Alto.';
         }
 
+        $tipoLeche = (string) ($_POST['tipo_leche'] ?? 'vaca');
+        if (!isset(Productor::TIPOS_LECHE[$tipoLeche])) {
+            $errors['tipo_leche'] = 'Selecciona el tipo de leche.';
+        }
+        $tipoOtro = preg_replace('/\s+/u', ' ', post_string('tipo_leche_otro', 60));
+        if ($tipoLeche === 'otro' && (mb_strlen($tipoOtro) < 2 || mb_strlen($tipoOtro) > 40)) {
+            $errors['tipo_leche_otro'] = 'Indica el tipo de leche (2 a 40 caracteres).';
+        }
+        $nombreFinca = preg_replace('/\s+/u', ' ', post_string('nombre_finca', 140));
+        if (mb_strlen($nombreFinca) > 120) {
+            $errors['nombre_finca'] = 'El nombre de la finca admite hasta 120 caracteres.';
+        }
+
         if ($errors) {
             $_POST['documento'] = $documentoRaw;
             $_POST['telefono'] = $telefono;
@@ -1842,6 +1889,9 @@ final class ProductoresController
             'dia_cierre'       => $diaCierre,
             'grupo_cierre'     => $grupoCierre !== '' ? $grupoCierre : null,
             'tolerancia_pago'  => $tolerancia,
+            'nombre_finca'     => $nombreFinca !== '' ? $nombreFinca : null,
+            'tipo_leche'       => $tipoLeche,
+            'tipo_leche_otro'  => $tipoLeche === 'otro' ? $tipoOtro : null,
         ];
         if ($editando) {
             $data['activo'] = isset($_POST['activo']) || ($_POST['estado'] ?? '') === 'activo' ? 1 : 0;
@@ -1861,11 +1911,36 @@ final class ProductoresController
         return $productor;
     }
 
+    private function resolverTitular(array $data, ?int $pedido, ?int $productorId = null): int
+    {
+        if ($pedido !== null) {
+            $stmt = get_db()->prepare('SELECT 1 FROM productores_titulares WHERE id = :id');
+            $stmt->execute(['id' => $pedido]);
+            if ($stmt->fetchColumn() !== false) {
+                return $pedido;
+            }
+        }
+        $porDocumento = $this->productores->titularPorDocumento($data['documento']);
+        if ($porDocumento !== null) {
+            return $porDocumento;
+        }
+        if ($productorId !== null) {
+            $actual = $this->productores->find($productorId);
+            $titular = (int) ($actual['titular_id'] ?? 0);
+            if ($titular > 0 && $this->productores->cuentasDeTitular($titular) <= 1) {
+                $this->productores->actualizarTitular($titular, $data['nombre'], $data['documento'], $data['telefono']);
+                return $titular;
+            }
+        }
+        return $this->productores->crearTitular($data['nombre'], $data['documento'], $data['telefono']);
+    }
+
     private function failOnDuplicate(PDOException $e, string $page, array $query = []): never
     {
         $errors = match (duplicate_key($e)) {
             'uq_productores_nombre'    => ['nombre' => 'Ya existe un productor con ese nombre.'],
             'uq_productores_documento' => ['documento' => 'Ya existe un productor con ese documento.'],
+            'uq_titular_documento'     => ['documento' => 'Esa cédula ya pertenece a un titular. Guarda de nuevo para vincular la finca a esa persona.'],
             default                    => throw $e,
         };
         form_fail($_POST, $errors, $page, $query);

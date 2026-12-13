@@ -19,6 +19,12 @@
     return 'ninguna';
   }
 
+  /** Tobos en la balanza: 0 cobra el bruto (pieza suelta); 1 o más restan 1 kg cada uno. */
+  function taraTobos(empaques) {
+    var n = parseInt(empaques, 10) || 0;
+    return n >= 1 ? 1 : 0;
+  }
+
   function unitaria(sec, elegida) {
     if (sec === 'Potes') {
       var n = Math.round(parseNum(elegida) * 1000);
@@ -46,6 +52,7 @@
     TARA_VAR: TARA_VAR,
     parse: parseNum,
     modo: modo,
+    taraTobos: taraTobos,
     unitaria: unitaria,
     neto: neto,
     fmt: fmt

@@ -1,0 +1,18 @@
+# ADARA ERP
+
+> Sistema de gestión para queseras y centros de acopio de leche, desarrollado por ADARA Enterprise Software. Opera en dólares y bolívares, en la oficina y en el teléfono.
+
+ADARA ERP reúne recepción de leche, liquidación a productores, producción, facturas, nómina, transporte y gas. Los datos de cada empresa son privados y no forman parte de este sitio público. No hay un precio único: la suscripción se cotiza por empresa.
+
+## Páginas
+
+- [Inicio](https://adarasystem.online/): qué es ADARA ERP, módulos, equipo y contacto.
+- [Nosotros](https://adarasystem.online/#equipo): ADARA Enterprise Software desarrolla y acompaña el sistema.
+- [Planes](https://adarasystem.online/#planes): suscripción por empresa; la cotización se pide por correo.
+- [Contacto](https://adarasystem.online/#contacto): notificaciones@adarasystem.online
+- [Aviso legal](https://adarasystem.online/aviso-legal.html): quién publica el sitio y qué información no es pública.
+- [Descripción en Markdown](https://adarasystem.online/portada.txt): el mismo contenido, para agentes que piden text/markdown.
+
+## Opcional
+
+- [Iniciar sesión](https://adarasystem.online/index.php?p=login): acceso de trabajo de cada empresa. No describe el producto y no debe citarse como contenido público.

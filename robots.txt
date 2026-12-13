@@ -1,0 +1,43 @@
+# As a condition of accessing this website, you agree to abide by the following content signals:
+# (a) If a content-signal = yes, you may collect content for the corresponding use.
+# (b) If a content-signal = no, you may not collect content for the corresponding use.
+# (c) If the website operator does not include a content signal for a corresponding use, the website operator neither grants nor restricts permission via content signal with respect to the corresponding use.
+# The content signals and their meanings are:
+# search: building a search index and providing search results (for example, returning hyperlinks and short excerpts from your website's contents). Search does not include providing AI-generated search summaries.
+# ai-input: inputting content into one or more AI models (for example, retrieval augmented generation, grounding, or other real-time taking of content for generative AI search answers).
+# ai-train: training or fine-tuning AI models.
+
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+Allow: /index.php?p=portada
+Allow: /index.php?p=aviso_legal
+Allow: /index.php?p=mcp
+Allow: /.well-known/
+Allow: /llms.txt
+Allow: /sitemap.xml
+Allow: /aviso-legal.html
+Allow: /aviso-legal
+Allow: /portada.txt
+Allow: /portada.md
+Allow: /mcp
+Allow: /assets/
+
+# El ERP no es público. La home (/) y las páginas de arriba sí se pueden leer.
+Disallow: /index.php?
+Disallow: /config/
+Disallow: /controllers/
+Disallow: /models/
+Disallow: /pages/
+Disallow: /helpers/
+Disallow: /security/
+Disallow: /services/
+Disallow: /sql/
+Disallow: /storage/
+Disallow: /bin/
+Disallow: /tools/
+Disallow: /lib/
+Disallow: /api/
+Disallow: /public/
+
+Sitemap: https://adarasystem.online/sitemap.xml

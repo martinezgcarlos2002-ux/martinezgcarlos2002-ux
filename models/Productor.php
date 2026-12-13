@@ -3,7 +3,18 @@ declare(strict_types=1);
 
 final class Productor
 {
-    private const CAMPOS = ['nombre', 'documento', 'telefono', 'correo', 'direccion', 'precio_litro_usd', 'credito_dias', 'dia_cierre', 'grupo_cierre', 'tolerancia_pago'];
+    public const TIPOS_LECHE = [
+        'vaca'   => 'Vaca',
+        'bufala' => 'Búfala',
+        'cabra'  => 'Cabra',
+        'oveja'  => 'Oveja',
+        'otro'   => 'Otro',
+    ];
+
+    private const CAMPOS = [
+        'nombre', 'documento', 'telefono', 'correo', 'direccion', 'precio_litro_usd', 'credito_dias',
+        'dia_cierre', 'grupo_cierre', 'tolerancia_pago', 'titular_id', 'nombre_finca', 'tipo_leche', 'tipo_leche_otro',
+    ];
 
     /** Días de gracia tras el fin del ciclo: el pago está atrasado cuando los días transcurridos los superan. */
     public const TOLERANCIAS = ['bajo' => 2, 'medio' => 5, 'alto' => 10];
@@ -69,6 +80,8 @@ final class Productor
                 FROM (
                     SELECT p.id, p.nombre, p.documento, p.telefono, p.correo, p.direccion,
                            p.precio_litro_usd, p.credito_dias, p.dia_cierre, p.grupo_cierre, p.tolerancia_pago, p.activo,
+                           p.titular_id, p.nombre_finca, p.tipo_leche, p.tipo_leche_otro,
+                           (SELECT COUNT(*) FROM productores h WHERE h.titular_id = p.titular_id) AS cuentas_titular,
                            (SELECT MIN(e.fecha) FROM productores_entregas e WHERE e.productor_id = p.id) AS primera_entrega,
                            (SELECT MAX(e.fecha) FROM productores_entregas e WHERE e.productor_id = p.id) AS ultima_entrega,
                            (SELECT DATE_ADD(c.semana_fin, INTERVAL 1 DAY)
@@ -208,7 +221,9 @@ final class Productor
     public function activos(): array
     {
         return $this->db
-            ->query('SELECT id, nombre, documento, precio_litro_usd, dia_cierre FROM productores WHERE activo = 1 ORDER BY nombre ASC, id ASC')
+            ->query('SELECT p.id, p.nombre, p.documento, p.precio_litro_usd, p.dia_cierre, p.titular_id, p.nombre_finca, p.tipo_leche, p.tipo_leche_otro,
+                            (SELECT COUNT(*) FROM productores h WHERE h.titular_id = p.titular_id) AS cuentas_titular
+                     FROM productores p WHERE p.activo = 1 ORDER BY p.nombre ASC, p.id ASC')
             ->fetchAll();
     }
 
@@ -231,8 +246,8 @@ final class Productor
     public function create(array $data): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO productores (nombre, documento, telefono, correo, direccion, precio_litro_usd, credito_dias, dia_cierre, grupo_cierre, tolerancia_pago)
-             VALUES (:nombre, :documento, :telefono, :correo, :direccion, :precio_litro_usd, :credito_dias, :dia_cierre, :grupo_cierre, :tolerancia_pago)'
+            'INSERT INTO productores (titular_id, nombre, nombre_finca, tipo_leche, tipo_leche_otro, documento, telefono, correo, direccion, precio_litro_usd, credito_dias, dia_cierre, grupo_cierre, tolerancia_pago)
+             VALUES (:titular_id, :nombre, :nombre_finca, :tipo_leche, :tipo_leche_otro, :documento, :telefono, :correo, :direccion, :precio_litro_usd, :credito_dias, :dia_cierre, :grupo_cierre, :tolerancia_pago)'
         );
         $stmt->execute(array_intersect_key($data, array_flip(self::CAMPOS)));
         return (int) $this->db->lastInsertId();
@@ -242,7 +257,8 @@ final class Productor
     {
         $stmt = $this->db->prepare(
             'UPDATE productores
-             SET nombre = :nombre, documento = :documento, telefono = :telefono, correo = :correo,
+             SET titular_id = :titular_id, nombre = :nombre, nombre_finca = :nombre_finca, tipo_leche = :tipo_leche, tipo_leche_otro = :tipo_leche_otro,
+                 documento = :documento, telefono = :telefono, correo = :correo,
                  direccion = :direccion, precio_litro_usd = :precio_litro_usd, credito_dias = :credito_dias,
                  dia_cierre = :dia_cierre, grupo_cierre = :grupo_cierre, tolerancia_pago = :tolerancia_pago, activo = :activo
              WHERE id = :id'
@@ -287,5 +303,102 @@ final class Productor
     {
         $this->db->prepare('DELETE FROM productores_precios WHERE productor_id = :id')->execute(['id' => $id]);
         $this->db->prepare('DELETE FROM productores WHERE id = :id')->execute(['id' => $id]);
+    }
+
+    /** @return list<array{texto:string, tono:string}> */
+    public static function etiquetaPartes(array $p): array
+    {
+        $finca = trim((string) ($p['nombre_finca'] ?? ''));
+        $tipo = (string) ($p['tipo_leche'] ?? 'vaca');
+        $otro = trim((string) ($p['tipo_leche_otro'] ?? ''));
+        $cuentas = (int) ($p['cuentas_titular'] ?? 1);
+        if ($finca === '' && $tipo === 'vaca' && $cuentas <= 1) {
+            return [];
+        }
+        $partes = [];
+        if ($finca !== '') {
+            $partes[] = ['texto' => 'Finca ' . $finca, 'tono' => 'finca', 'clase' => 'finca'];
+        }
+        if ($tipo !== 'vaca' || $cuentas > 1) {
+            $texto = $tipo === 'otro' && $otro !== '' ? $otro : (self::TIPOS_LECHE[$tipo] ?? 'Vaca');
+            $partes[] = ['texto' => $texto, 'tono' => $tipo === 'vaca' ? 'finca' : 'leche', 'clase' => 'leche'];
+        }
+        return $partes;
+    }
+
+    /** @return array{texto:string, clase:string} */
+    public static function etiquetaTipo(array $p): array
+    {
+        $tipo = (string) ($p['tipo_leche'] ?? 'vaca');
+        $otro = trim((string) ($p['tipo_leche_otro'] ?? ''));
+        return [
+            'texto' => $tipo === 'otro' && $otro !== '' ? $otro : (self::TIPOS_LECHE[$tipo] ?? 'Vaca'),
+            'clase' => match ($tipo) {
+                'bufala' => 'badge-leche-bufala',
+                'cabra', 'oveja' => 'badge-leche-ambar',
+                'otro' => 'badge-leche-otro',
+                default => 'badge-leche',
+            },
+        ];
+    }
+
+    public static function sufijoTexto(array $p): string
+    {
+        $textos = array_map(static fn (array $parte): string => $parte['texto'], self::etiquetaPartes($p));
+        return implode(' · ', $textos);
+    }
+
+    public function titularPorDocumento(?string $documento): ?int
+    {
+        if ($documento === null || $documento === '') {
+            return null;
+        }
+        $stmt = $this->db->prepare('SELECT id FROM productores_titulares WHERE documento = :documento LIMIT 1');
+        $stmt->execute(['documento' => $documento]);
+        $id = $stmt->fetchColumn();
+        return $id === false ? null : (int) $id;
+    }
+
+    public function crearTitular(string $nombre, ?string $documento, ?string $telefono): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO productores_titulares (nombre, documento, telefono) VALUES (:nombre, :documento, :telefono)'
+        );
+        $stmt->execute(['nombre' => $nombre, 'documento' => $documento, 'telefono' => $telefono]);
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function actualizarTitular(int $id, string $nombre, ?string $documento, ?string $telefono): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE productores_titulares SET nombre = :nombre, documento = :documento, telefono = :telefono WHERE id = :id'
+        );
+        $stmt->execute(['nombre' => $nombre, 'documento' => $documento, 'telefono' => $telefono, 'id' => $id]);
+    }
+
+    public function cuentasDeTitular(int $titularId): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM productores WHERE titular_id = :id');
+        $stmt->execute(['id' => $titularId]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function hermanas(int $id, ?int $titularId): array
+    {
+        if ($titularId === null || $titularId < 1) {
+            return [];
+        }
+        $stmt = $this->db->prepare(
+            'SELECT p.id, p.nombre, p.nombre_finca, p.tipo_leche, p.tipo_leche_otro, p.precio_litro_usd, p.titular_id,
+                    (SELECT COUNT(*) FROM productores h WHERE h.titular_id = p.titular_id) AS cuentas_titular,
+                    COALESCE((SELECT SUM(e.subtotal_usd) FROM productores_entregas e WHERE e.productor_id = p.id), 0)
+                    - COALESCE((SELECT SUM(a.monto_usd) FROM productores_abonos a WHERE a.productor_id = p.id AND a.anulado_en IS NULL), 0) AS saldo_usd
+             FROM productores p
+             WHERE p.titular_id = :titular AND p.id <> :id
+             ORDER BY p.nombre ASC, p.id ASC'
+        );
+        $stmt->execute(['titular' => $titularId, 'id' => $id]);
+        return $stmt->fetchAll();
     }
 }

@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "servers": [
+    {
+      "name": "ADARA ERP público",
+      "description": "Describe el sitio público de ADARA ERP. No consulta datos de empresas.",
+      "url": "https://adarasystem.online/mcp",
+      "transport": "streamable-http"
+    }
+  ]
+}
