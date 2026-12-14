@@ -144,6 +144,17 @@ final class Venta
 
     public function addItem(int $ventaId, int $productoId, string $cantidad, string $precioUnitUsd, int $empaques = 0, ?string $pesoBruto = null, string $taraUnitaria = '0.000', string $taraTotal = '0.000'): void
     {
+        // Un producto normal no lleva tara: el select viaja vacío y MariaDB estricto
+        // rechaza '' en una columna decimal, así que no se puede cobrar ni descontar.
+        if ($taraUnitaria === '' || !is_numeric($taraUnitaria)) {
+            $taraUnitaria = '0.000';
+        }
+        if ($taraTotal === '' || !is_numeric($taraTotal)) {
+            $taraTotal = '0.000';
+        }
+        if ($pesoBruto === '') {
+            $pesoBruto = null;
+        }
         $stmt = $this->db->prepare(
             'INSERT INTO venta_items
                 (venta_id, producto_id, cantidad, cantidad_secundaria, peso_bruto, tara_unitaria, tara_total, precio_unit_usd)
@@ -350,13 +361,140 @@ final class Venta
         )->execute(['cxc' => $cxcId, 'id' => $id]);
     }
 
+    /**
+     * Marca la factura anulada y revierte stock, caja o descuento en la misma conexión.
+     * El número de factura se conserva.
+     * @return array{numero:string, metodo_pago:string}
+     */
+    public function anular(int $id, string $motivo, int $usuarioId): array
+    {
+        $motivo = preg_replace('/\s+/u', ' ', trim($motivo)) ?? '';
+        if (mb_strlen($motivo) < 5 || mb_strlen($motivo) > 255) {
+            throw new ValidationException(['motivo' => 'Indica el motivo de la anulación (5 a 255 caracteres).']);
+        }
+
+        $stmt = $this->db->prepare('SELECT * FROM ventas WHERE id = :id FOR UPDATE');
+        $stmt->execute(['id' => $id]);
+        $venta = $stmt->fetch();
+        if ($venta === false) {
+            throw new ValidationException(['venta' => 'La venta no existe.']);
+        }
+        if ($venta['estado'] !== 'emitida') {
+            throw new ValidationException(['venta' => 'Esta venta ya está anulada.']);
+        }
+
+        $lineas = $this->db->prepare(
+            'SELECT producto_id, cantidad FROM venta_items WHERE venta_id = :id ORDER BY id'
+        );
+        $lineas->execute(['id' => $id]);
+        $items = $lineas->fetchAll();
+        if ($items === []) {
+            throw new ValidationException(['venta' => 'La venta no tiene productos para devolver.']);
+        }
+
+        $productos = new Producto($this->db);
+        $almacenes = new Almacen($this->db);
+        foreach ($items as $item) {
+            $cantidad = (string) $item['cantidad'];
+            $productoId = (int) $item['producto_id'];
+            $productos->sumarStockGlobal($productoId, $cantidad);
+            $almacenId = $almacenes->reintegrar($productoId, $cantidad);
+            $productos->registrarKardex([
+                'producto_id' => $productoId,
+                'almacen_id'  => $almacenId,
+                'tipo'        => 'anulacion_venta',
+                'cantidad'    => $cantidad,
+                'venta_id'    => $id,
+                'usuario_id'  => $usuarioId,
+                'motivo'      => $motivo,
+            ]);
+        }
+
+        $metodo = (string) $venta['metodo_pago'];
+        if (!in_array($metodo, self::METODOS_SIN_CAJA, true)) {
+            $mov = $this->db->prepare(
+                "SELECT id FROM caja_movimientos
+                 WHERE venta_id = :id AND origen = 'venta' AND revierte_id IS NULL
+                 LIMIT 1"
+            );
+            $mov->execute(['id' => $id]);
+            $movId = $mov->fetchColumn();
+            if ($movId === false) {
+                throw new ValidationException(['venta' => 'No se encontró el ingreso de esta venta para revertirlo.']);
+            }
+            (new Caja($this->db))->contraAsiento(
+                (int) $movId,
+                'Anulación ' . $venta['numero'] . ' — ' . $motivo,
+                $usuarioId
+            );
+        } elseif ($metodo === 'mercancia_descuento') {
+            $this->revertirDescuento($venta, $motivo, $usuarioId);
+        }
+
+        $marca = $this->db->prepare(
+            "UPDATE ventas
+             SET estado = 'anulada', anulada_por = :usuario, anulada_en = NOW(), motivo_anulacion = :motivo
+             WHERE id = :id AND estado = 'emitida'"
+        );
+        $marca->execute(['usuario' => $usuarioId, 'motivo' => $motivo, 'id' => $id]);
+        if ($marca->rowCount() !== 1) {
+            throw new ValidationException(['venta' => 'Esta venta ya está anulada.']);
+        }
+
+        return ['numero' => (string) $venta['numero'], 'metodo_pago' => $metodo];
+    }
+
+    /** @param array<string, mixed> $venta */
+    private function revertirDescuento(array $venta, string $motivo, int $usuarioId): void
+    {
+        $tipo = (string) ($venta['entidad_tipo'] ?? '');
+        $entidadId = (int) ($venta['entidad_id'] ?? 0);
+        $numero = (string) $venta['numero'];
+
+        if ($tipo === 'productor') {
+            $stmt = $this->db->prepare(
+                'SELECT id FROM productores_abonos
+                 WHERE referencia = :numero AND anulado_en IS NULL
+                 ORDER BY id DESC LIMIT 1'
+            );
+            $stmt->execute(['numero' => $numero]);
+            $abonoId = $stmt->fetchColumn();
+            if ($abonoId === false) {
+                throw new ValidationException(['venta' => 'No se encontró el descuento de mercancía del productor.']);
+            }
+            (new PagoProductor($this->db))->anular((int) $abonoId, $usuarioId, $motivo);
+            return;
+        }
+
+        if ($tipo === 'empleado') {
+            $stmt = $this->db->prepare(
+                "SELECT id FROM hr_prestamos
+                 WHERE empleado_id = :empleado AND tipo = 'mercancia' AND estado = 'activo'
+                   AND concepto LIKE :factura
+                 ORDER BY id DESC LIMIT 1"
+            );
+            $stmt->execute([
+                'empleado' => $entidadId,
+                'factura'  => '%Factura Nro: ' . $numero . '%',
+            ]);
+            $prestamoId = $stmt->fetchColumn();
+            if ($prestamoId === false) {
+                throw new ValidationException(['venta' => 'No se encontró el descuento de mercancía del empleado.']);
+            }
+            (new PrestamoEmpleado($this->db))->anularMercancia((int) $prestamoId, $motivo);
+            return;
+        }
+
+        throw new ValidationException(['venta' => 'El descuento de esta venta no se puede revertir desde el historial.']);
+    }
+
     /** @return list<array<string, mixed>> */
     public function historial(int $limite = 200): array
     {
         $limite = max(1, min(500, $limite));
         return $this->db->query(
             "SELECT v.id, v.fecha, v.numero, v.tipo_cliente, v.entidad_tipo, v.metodo_pago,
-                    v.total_usd, v.total_bs, v.moneda_pago,
+                    v.total_usd, v.total_bs, v.moneda_pago, v.estado, v.motivo_anulacion,
                     COALESCE(
                         NULLIF(v.cliente_nombre, ''),
                         CASE v.entidad_tipo
@@ -378,7 +516,6 @@ final class Venta
              LEFT JOIN empleados emp ON v.entidad_tipo = 'empleado' AND emp.id = v.entidad_id
              LEFT JOIN log_transportistas tr ON v.entidad_tipo = 'transportista' AND tr.id = v.entidad_id
              LEFT JOIN cxc_clientes cx ON v.entidad_tipo = 'cxc' AND cx.id = v.entidad_id
-             WHERE v.estado = 'emitida'
              ORDER BY v.fecha DESC, v.id DESC
              LIMIT {$limite}"
         )->fetchAll();

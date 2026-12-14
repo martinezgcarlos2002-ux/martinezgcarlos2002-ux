@@ -636,6 +636,11 @@ return [
         'modulo'  => 'ventas',
         'GET'     => [VentasController::class, 'ticket'],
     ],
+    'ventas_anular' => [
+        'modulo'  => 'ventas',
+        'accion'  => 'anular',
+        'POST'    => [VentasController::class, 'anular'],
+    ],
 
     // ----- Recursos Humanos (nómina, directorio, días libres, cobranzas) ---
     'empleados' => [

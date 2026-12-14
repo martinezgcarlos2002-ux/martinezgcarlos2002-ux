@@ -190,6 +190,13 @@ final class Compartir
         $items = $venta['items'] ?? [];
         $l = self::cabecera();
         $l[] = '*Factura de venta ' . self::limpio($venta['numero']) . '*';
+        if (($venta['estado'] ?? '') === 'anulada') {
+            $l[] = '*ANULADA*';
+            $motivo = trim((string) ($venta['motivo_anulacion'] ?? ''));
+            if ($motivo !== '') {
+                $l[] = 'Motivo: ' . self::limpio($motivo);
+            }
+        }
         $l[] = 'Fecha: ' . (new DateTimeImmutable((string) $venta['fecha']))->format('d/m/Y H:i');
         $l[] = 'Cliente: ' . self::limpio($cliente !== '' ? $cliente : 'CONSUMIDOR FINAL');
         $l[] = '';
@@ -582,7 +589,7 @@ final class Compartir
             ];
         }
         return [
-            'titulo'    => 'FACTURA DE VENTA',
+            'titulo'    => ($venta['estado'] ?? '') === 'anulada' ? 'FACTURA ANULADA' : 'FACTURA DE VENTA',
             'subtitulo' => self::limpio($venta['numero']),
             'meta'      => [
                 (new DateTimeImmutable((string) $venta['fecha']))->format('d/m/Y H:i'),

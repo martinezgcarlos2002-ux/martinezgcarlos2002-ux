@@ -32,6 +32,29 @@ final class PrestamoEmpleado
         return (int) $this->db->lastInsertId();
     }
 
+    /**
+     * Quita del saldo un descuento de mercancía que todavía no tuvo cuotas.
+     * La fila queda en cero para no borrar el registro.
+     */
+    public function anularMercancia(int $id, string $motivo): void
+    {
+        $cuotas = $this->db->prepare('SELECT COUNT(*) FROM hr_prestamos_cuotas WHERE prestamo_id = :id');
+        $cuotas->execute(['id' => $id]);
+        if ((int) $cuotas->fetchColumn() > 0) {
+            throw new ValidationException(['venta' => 'Ese descuento ya tuvo cuotas en la nómina. No se puede anular la venta.']);
+        }
+        $stmt = $this->db->prepare(
+            "UPDATE hr_prestamos
+             SET monto_total = 0, cuota_semanal = 0, estado = 'pagado',
+                 concepto = LEFT(CONCAT('ANULADA: ', :motivo, ' | ', concepto), 120)
+             WHERE id = :id AND estado = 'activo' AND tipo = 'mercancia'"
+        );
+        $stmt->execute(['motivo' => $motivo, 'id' => $id]);
+        if ($stmt->rowCount() !== 1) {
+            throw new ValidationException(['venta' => 'No se encontró el descuento de mercancía del empleado.']);
+        }
+    }
+
     /** @return array{por_cobrar:string, cobrado:string} */
     public function totales(): array
     {

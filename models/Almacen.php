@@ -239,6 +239,34 @@ final class Almacen
     }
 
     /**
+     * Devuelve kilos de una venta anulada al almacén que ya tiene el producto
+     * (el de menor orden). Si no hay fila, al primer almacén activo.
+     */
+    public function reintegrar(int $productoId, string $cantidad): int
+    {
+        $stmt = $this->db->prepare(
+            'SELECT ia.almacen_id
+             FROM inventario_almacenes ia
+             JOIN almacenes a ON a.id = ia.almacen_id AND a.activo = 1
+             WHERE ia.producto_id = :p
+             ORDER BY a.orden, a.id
+             LIMIT 1'
+        );
+        $stmt->execute(['p' => $productoId]);
+        $almacenId = $stmt->fetchColumn();
+        if ($almacenId === false) {
+            $almacenId = $this->db->query(
+                'SELECT id FROM almacenes WHERE activo = 1 ORDER BY orden, id LIMIT 1'
+            )->fetchColumn();
+            if ($almacenId === false) {
+                throw new ValidationException(['almacen' => 'No hay un almacén activo para devolver el stock.']);
+            }
+        }
+        $this->aplicarDelta($productoId, (int) $almacenId, $cantidad);
+        return (int) $almacenId;
+    }
+
+    /**
      * Descuenta una venta recorriendo los almacenes en su orden. Lanza ValidationException si no alcanza.
      * @return list<array{almacen_id:int, cantidad:string}>
      */

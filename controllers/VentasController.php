@@ -23,11 +23,49 @@ final class VentasController
 
     public function historial(): void
     {
+        $user = current_user();
         view('ventas_historial', [
-            'filas'   => $this->ventas->historial(),
-            'tipos'   => Venta::TIPOS_CLIENTE,
-            'metodos' => Venta::METODOS_PAGO,
+            'filas'        => $this->ventas->historial(),
+            'tipos'        => Venta::TIPOS_CLIENTE,
+            'metodos'      => Venta::METODOS_PAGO,
+            'puedeAnular'  => $user !== null && has_permiso($user, 'ventas', 'anular'),
         ]);
+    }
+
+    public function anular(): void
+    {
+        $id = parse_int_range($_POST['venta_id'] ?? null, 1, PHP_INT_MAX);
+        $motivo = preg_replace('/\s+/u', ' ', trim(post_string('motivo', 255))) ?? '';
+        $volver = ['id' => $id];
+        if ($id === null) {
+            flash('error', 'Factura inválida.');
+            redirect('ventas_historial');
+        }
+        if (mb_strlen($motivo) < 5) {
+            flash('error', 'Indica el motivo de la anulación (mínimo 5 caracteres).');
+            redirect('ventas_historial');
+        }
+
+        try {
+            $r = Database::transaction(function () use ($id, $motivo): array {
+                $r = $this->ventas->anular($id, $motivo, (int) current_user()['id']);
+                audit_log('ventas', 'anular', [
+                    'numero'                 => $r['numero'],
+                    'motivo'                 => $motivo,
+                    'metodo_pago'            => $r['metodo_pago'],
+                    'soporte_super_admin_id' => Auth::enSoporte() ? Auth::getAuditUserId() : null,
+                ], 'ventas', $id);
+                return $r;
+            });
+        } catch (ValidationException $e) {
+            foreach ($e->errors as $mensaje) {
+                flash('error', is_string($mensaje) ? $mensaje : 'No se pudo anular la venta.');
+            }
+            redirect('ventas_historial');
+        }
+
+        flash('success', sprintf('Venta %s anulada. El stock y el movimiento de dinero quedaron revertidos.', $r['numero']));
+        redirect('ventas_ticket', $volver);
     }
 
     public function buscarEntidades(): void

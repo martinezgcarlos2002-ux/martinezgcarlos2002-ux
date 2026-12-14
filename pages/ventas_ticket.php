@@ -48,6 +48,12 @@ $fecha = (new DateTimeImmutable((string) $v['fecha']))->format('d/m/Y H:i');
     <div class="ticket-emp"><?= e(marca()['nombre_empresa']) ?></div>
     <div class="ticket-rif"><?= e(marca_datos()) ?></div>
     <div>FACTURA DE VENTA</div>
+    <?php if (($v['estado'] ?? '') === 'anulada'): ?>
+      <div class="ticket-anulada">ANULADA</div>
+      <?php if (trim((string) ($v['motivo_anulacion'] ?? '')) !== ''): ?>
+        <div>Motivo: <?= e((string) $v['motivo_anulacion']) ?></div>
+      <?php endif; ?>
+    <?php endif; ?>
     <?php if (marca()['ruta_sello'] !== ''): ?>
       <img src="<?= e(asset_v(marca()['ruta_sello'])) ?>" alt="Sello" width="72" height="72">
     <?php endif; ?>
@@ -73,7 +79,7 @@ $fecha = (new DateTimeImmutable((string) $v['fecha']))->format('d/m/Y H:i');
         $emp = (int) ($it['cantidad_secundaria'] ?? 0);
         $bruto = $it['peso_bruto'] ?? null;
         $taraT = $it['tara_total'] ?? null;
-        $catchW = $uSec !== null && $emp > 0;
+        $catchW = $uSec !== null && ($emp > 0 || ($bruto !== null && $bruto !== '' && (float) $bruto > 0));
     ?>
       <?php if ($catchW): ?>
       <tr class="item-cw">

@@ -214,7 +214,7 @@ layout_start('Nueva venta', 'ventas');
     </td>
     <td class="text-center"><small class="stock-disp text-muted">—</small></td>
     <td>
-      <input type="number" class="form-control form-control-sm text-center inp-emp d-none" min="0" step="1" value="0" aria-label="Envases">
+      <input type="number" class="form-control form-control-sm text-center inp-emp d-none" min="0" step="1" value="0" disabled aria-label="Envases">
       <div class="cw-hint js-emp-lbl d-none"></div>
     </td>
     <td>
@@ -313,6 +313,17 @@ layout_start('Nueva venta', 'ventas');
     calcular();
   }
 
+  // Un control oculto con required/min inválidos bloquea el envío: Chrome dice
+  // "is not focusable" y Cobrar no hace nada. Si el campo no aplica, se desactiva.
+  function usarCampo(el, activo, requerido, minimo) {
+    el.disabled = !activo;
+    el.required = !!activo && !!requerido;
+    if (!activo || minimo === null) el.removeAttribute('min');
+    else el.min = String(minimo);
+    if (el.adaraNumero) el.adaraNumero.min = activo && minimo !== null ? Number(minimo) : null;
+    el.setCustomValidity('');
+  }
+
   function pintarFila(tr) {
     var sel = tr.querySelector('.sel-prod');
     var p = prodMap[sel.value] || null;
@@ -334,8 +345,10 @@ layout_start('Nueva venta', 'ventas');
     var neto = catchW && TARA ? TARA.neto(bruto, emp, tara) : (parseFloat(cantInp.value) || 0);
     var empLbl = tr.querySelector('.js-emp-lbl');
     empInp.classList.toggle('d-none', !catchW);
-    empInp.required = catchW && !esTobos;
-    empInp.min = esTobos ? '0' : '1';
+    usarCampo(empInp, catchW, !esTobos, esTobos ? 0 : 1);
+    usarCampo(brutoInp, catchW, true, 0);
+    usarCampo(taraSel, catchW && !esTobos, false, null);
+    usarCampo(cantInp, !catchW, true, 0);
     if (empLbl) {
       empLbl.classList.toggle('d-none', !esTobos);
       empLbl.textContent = esTobos ? 'Tobos en balanza (0 si es pieza suelta)' : '';
@@ -420,6 +433,7 @@ layout_start('Nueva venta', 'ventas');
         if (!tr.querySelector('.inp-cant').value) tr.querySelector('.inp-cant').value = '1';
         tr.querySelector('.inp-cant').placeholder = '';
         tr.querySelector('.inp-bruto').value = '';
+        armarTara(tr, '');
       }
     }
     calcular();
@@ -466,11 +480,18 @@ layout_start('Nueva venta', 'ventas');
     wrapRef.classList.toggle('d-none', !banco);
     wrapDesc.classList.toggle('d-none', !banco);
     wrapSem.classList.toggle('d-none', !pideSemana);
-    document.getElementById('referencia').required = banco;
-    document.getElementById('descripcion_pago').required = banco;
+    var ref = document.getElementById('referencia');
+    var desc = document.getElementById('descripcion_pago');
+    ref.disabled = !banco;
+    desc.disabled = !banco;
+    ref.required = banco;
+    desc.required = banco;
+    ref.setCustomValidity('');
+    desc.setCustomValidity('');
     var semana = document.getElementById('semana_aplicacion');
     semana.required = pideSemana;
     semana.disabled = !pideSemana;
+    semana.setCustomValidity('');
   }
 
   function elegir(id, nombre, doc) {
