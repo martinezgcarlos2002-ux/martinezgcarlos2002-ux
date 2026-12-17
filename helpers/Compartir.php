@@ -133,7 +133,7 @@ final class Compartir
         $l = self::cabecera();
         $l[] = '*Liquidación de leche*';
         $nombreVisible = self::limpio($p['nombre']);
-        $sufijo = Productor::sufijoTexto($p);
+        $sufijo = self::sufijoProductor($p);
         if ($sufijo !== '') {
             $nombreVisible .= ' · ' . $sufijo;
         }
@@ -365,7 +365,7 @@ final class Compartir
             'partes'    => [
                 [
                     'etiqueta' => 'Productor',
-                    'valor'    => self::limpio($p['nombre'] ?? '') . (($sufijoDoc = Productor::sufijoTexto($p)) !== '' ? ' · ' . $sufijoDoc : ''),
+                    'valor'    => self::limpio($p['nombre'] ?? '') . (($sufijoDoc = self::sufijoProductor($p)) !== '' ? ' · ' . $sufijoDoc : ''),
                     'lineas'   => self::lineasPersona($p),
                 ],
                 [
@@ -942,6 +942,15 @@ final class Compartir
             return 'Ref. ' . $ref;
         }
         return $desc !== '' ? $desc : '—';
+    }
+
+    /**
+     * Sufijo de finca de la 1.1.4. En producción 1.1.3 el método no existe y el nombre queda solo.
+     * @param array<string, mixed> $p
+     */
+    private static function sufijoProductor(array $p): string
+    {
+        return method_exists(Productor::class, 'sufijoTexto') ? Productor::sufijoTexto($p) : '';
     }
 
     private static function usd(mixed $v, int $decimales = 2): string
